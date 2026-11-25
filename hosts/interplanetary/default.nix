@@ -27,6 +27,9 @@ in
   sleroq.wms.dwl.enable = true;
   programs.hyprland.enable = lib.mkForce false;
 
+  # Steam's Remote Play client links against libvdpau.so.1.
+  programs.steam.extraPackages = [ pkgs.libvdpau ];
+
   # Remote Play needs portal capture when the game's Vulkan capture is unavailable.
   programs.steam.package = pkgs.steam.override {
     extraArgs = "-pipewire";
