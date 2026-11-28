@@ -194,6 +194,7 @@ in
 
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDSh54pu9bAH8DFBKPtswFJzevCft+gHZStJQ0trYGoj sleroq@cum.army"
+      ''restrict,command="internal-sftp" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBo48diDWFntgGJ1QrIUw0BGDwIxWZNDqASqymYG+URg slekek-minecraft-backup''
     ];
   };
 

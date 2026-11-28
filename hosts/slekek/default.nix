@@ -257,7 +257,20 @@ in
           group = "minecraft";
           file = ../cumserver/secrets/resticMinecraftPassword;
         };
-        resticMinecraftRestEnv.file = ../cumserver/secrets/resticMinecraftRestEnv;
+        resticDesktopSshKey = {
+          owner = "minecraft";
+          group = "minecraft";
+          mode = "0400";
+          file = ./secrets/resticDesktopSshKey.age;
+        };
+      };
+
+      programs.ssh.knownHosts."sleroq-interplanetary" = {
+        hostNames = [
+          "sleroq-interplanetary.tail104b6.ts.net"
+          "100.82.25.59"
+        ];
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA9Y+/pLBhAfjo/qKZqn7rTl4X3MBMdOuwW4sYo9pNi0";
       };
 
       services.cumcraft = {
@@ -308,10 +321,17 @@ in
 
       services.restic.backups.minecraft = {
         user = "minecraft";
-        repository = "rest:http://div.capybara-menkent.ts.net:8040/minecraft/";
+        repository = "sftp:sleroq@sleroq-interplanetary.tail104b6.ts.net:/home/sleroq/backups/cumcraft-restic";
         passwordFile = config.age.secrets.resticMinecraftPassword.path;
-        environmentFile = config.age.secrets.resticMinecraftRestEnv.path;
+        extraOptions = [
+          "sftp.args='-i ${config.age.secrets.resticDesktopSshKey.path} -o BatchMode=yes -o IdentitiesOnly=yes'"
+        ];
         initialize = true;
+        pruneOpts = [
+          "--keep-daily 7"
+          "--keep-weekly 4"
+          "--keep-monthly 4"
+        ];
         paths = [ "/srv/minecraft/cum" ];
         exclude = [
           "logs"
