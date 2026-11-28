@@ -218,6 +218,9 @@ in
     };
   };
 
+  # GTA V anti-cheat workaround
+  networking.hosts."0.0.0.0" = [ "test-s1.battleye.com" "paradiseenhanced-s1.battleye.com" ];
+
   age.identityPaths = [ "/var/lib/agenix-key.txt" ];
   sleroq.virtualisation.enable = true;
   # Direct sing-box outbounds intentionally return through the physical

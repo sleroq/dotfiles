@@ -43,7 +43,6 @@ let
       commands = {
         pi = [ "${userBin}/pi-direnv" ];
         opencode = [ "${userBin}/opencode" ];
-        codex = [ "${userBin}/codex" ];
       };
       relay = {
         enabled = cfg.relay.enable;

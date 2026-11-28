@@ -39,11 +39,6 @@
         "command": [
           "@HOME@/.bun/bin/opencode"
         ]
-      },
-      "codex": {
-        "command": [
-          "/usr/bin/codex"
-        ]
       }
     }
   }

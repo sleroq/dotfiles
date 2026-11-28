@@ -17,7 +17,6 @@ let
       commands = {
         pi = [ "${bin}/pi-direnv" ];
         opencode = [ "${bin}/opencode" ];
-        codex = [ "${bin}/codex" ];
       };
     }
   );
@@ -32,7 +31,6 @@ in
     home.packages = [
       piDirenv
       (pkgs.callPackage ../../../packages/rift.nix { })
-      inputs'.llm-agents.packages.codex
     ];
     home.activation.paseoConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       run ${pkgs.nodejs_24}/bin/node ${../../../modules/paseo/config.mjs} ${baseline} "$HOME/.paseo/config.json"

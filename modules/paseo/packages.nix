@@ -5,7 +5,6 @@ let
   pi = pkgs.callPackage ../../packages/pi.nix {
     upstream = inputs'.pi.packages.default;
   };
-  codex = inputs'.llm-agents.packages.codex;
   opencode = pkgs.writeShellScriptBin "opencode" ''
     exec ${inputs'.llm-agents.packages.opencode2}/bin/opencode2 "$@"
   '';
@@ -18,7 +17,6 @@ let
     pi
     piDirenv
     opencode
-    codex
     (pkgs.callPackage ../../packages/rift.nix { })
   ]
   ++ (with pkgs; [
@@ -88,7 +86,6 @@ in
     paseo
     desktop
     piDirenv
-    codex
     tools
     ;
 }
