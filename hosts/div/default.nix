@@ -14,7 +14,6 @@
     ./github-runner.nix
     ./kopoka.nix
     ./remnanode.nix
-    ./restic.nix
     ./starflake.nix
     ./telegram-bot-api.nix
     ../../modules/attic-cache.nix

@@ -82,10 +82,7 @@ let
       publicKeys = commonPublicKeys ++ [ slekek ];
     };
     "secrets/resticMinecraftPassword" = {
-      publicKeys = commonPublicKeys ++ [
-        div
-        slekek
-      ];
+      publicKeys = commonPublicKeys ++ [ slekek ];
     };
     "secrets/resticMinecraftRestEnv" = {
       publicKeys = commonPublicKeys ++ [ slekek ];
