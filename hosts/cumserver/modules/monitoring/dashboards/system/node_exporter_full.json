@@ -51,6 +51,15 @@
       "title": "GPU metrics",
       "type": "link",
       "url": "/grafana/d/amd-gpu/amd-gpu?var-instance=${node:percentencode}"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Temperatures",
+      "type": "link",
+      "url": "/grafana/d/temperatures/temperatures?var-instance=${node:percentencode}"
     }
   ],
   "panels": [
@@ -2453,12 +2462,104 @@
       "type": "timeseries"
     },
     {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Hardware temperatures reported by hwmon (CPU, GPU, NVMe, RAM, chipset, battery).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "id": 324,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "((node_hwmon_temp_celsius{instance=\"$node\",job=\"$job\"} * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{instance=\"$node\",job=\"$job\"}) or label_replace(node_hwmon_temp_celsius{instance=\"$node\",job=\"$job\"} unless on(job, instance, chip, sensor) node_hwmon_sensor_label{instance=\"$node\",job=\"$job\"}, \"label\", \"$1\", \"sensor\", \"(.*)\")) * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+          "legendFormat": "{{ chip_name }} \u00b7 {{ label }}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Hardware Temperatures Basic",
+      "type": "timeseries"
+    },
+    {
       "collapsed": true,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 27
       },
       "id": 265,
       "panels": [
@@ -4536,7 +4637,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 21
+        "y": 28
       },
       "id": 266,
       "panels": [
@@ -10393,7 +10494,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 29
       },
       "id": 267,
       "panels": [
@@ -11446,7 +11547,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 30
       },
       "id": 293,
       "panels": [
@@ -11955,7 +12056,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 31
       },
       "id": 312,
       "panels": [
@@ -12840,7 +12941,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 32
       },
       "id": 269,
       "panels": [
@@ -14107,7 +14208,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 33
       },
       "id": 304,
       "panels": [
@@ -14554,7 +14655,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 27
+        "y": 34
       },
       "id": 296,
       "panels": [
@@ -14899,7 +15000,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 28
+        "y": 35
       },
       "id": 270,
       "panels": [
@@ -18250,7 +18351,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 36
       },
       "id": 271,
       "panels": [
@@ -18846,7 +18947,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 37
       },
       "id": 272,
       "panels": [
@@ -20878,7 +20979,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 31
+        "y": 38
       },
       "id": 273,
       "panels": [
@@ -21523,7 +21624,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 32
+        "y": 39
       },
       "id": 274,
       "panels": [
@@ -23169,7 +23270,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 33
+        "y": 40
       },
       "id": 279,
       "panels": [

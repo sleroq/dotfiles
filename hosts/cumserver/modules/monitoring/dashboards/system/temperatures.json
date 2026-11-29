@@ -1,0 +1,950 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "datasource",
+          "uid": "grafana"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Hardware temperatures and cooling fans collected by Alloy (node_exporter hwmon). Includes CPU, GPU, NVMe, RAM, chipset, and Steam Deck battery/fan sensors.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Node Exporter Full",
+      "type": "link",
+      "url": "/grafana/d/rYdddlPWk/node-exporter-full?var-node=${instance:percentencode}"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "AMD GPU",
+      "type": "link",
+      "url": "/grafana/d/amd-gpu/amd-gpu?var-instance=${instance:percentencode}"
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "Current CPU package temperature (k10temp Tctl) per host.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "interval": "1m",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"k10temp\"}) * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\",label=\"Tctl\"}",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "CPU Package (Tctl)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "Highest reported AMD GPU temperature sensor (edge, junction, or mem) per host.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "interval": "1m",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"amdgpu\"})",
+          "legendFormat": "{{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "GPU Peak Temp",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "NVMe Composite temperature per host and drive.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 55
+              },
+              {
+                "color": "red",
+                "value": 70
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "interval": "1m",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"nvme\"}) * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\",label=\"Composite\"}",
+          "legendFormat": "{{instance}} · {{chip}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "NVMe Composite",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "Current fan RPM across reported hwmon fans.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 3500
+              },
+              {
+                "color": "red",
+                "value": 5500
+              }
+            ]
+          },
+          "unit": "rotrpm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "interval": "1m",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "node_hwmon_fan_rpm{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\"}",
+          "legendFormat": "{{instance}} · {{chip_name}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Fan Speed",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "CPU (k10temp / coretemp) and ACPI thermal zone (acpitz) temperature sensors.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "id": 5,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "((node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}) or label_replace(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} unless on(job, instance, chip, sensor) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}, \"label\", \"$1\", \"sensor\", \"(.*)\")) * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=~\"k10temp|coretemp|acpitz\"}",
+          "legendFormat": "{{instance}} · {{chip_name}} · {{label}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "CPU Temperatures",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "AMD GPU temperature sensors (edge, junction, mem).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "id": 6,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"amdgpu\"}) * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}",
+          "legendFormat": "{{instance}} · {{label}} ({{chip}})",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "GPU Temperatures",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "NVMe drive temperature sensors (Composite and per-sensor readings).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "id": 7,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "((node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}) or label_replace(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} unless on(job, instance, chip, sensor) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}, \"label\", \"$1\", \"sensor\", \"(.*)\")) * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"nvme\"}",
+          "legendFormat": "{{instance}} · {{chip}} · {{label}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "NVMe Temperatures",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "Battery (steamdeck_hwmon), DDR5 RAM (spd5118), motherboard chipset (prom21_xhci), and other hardware sensors.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "id": 8,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "((node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}) or label_replace(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} unless on(job, instance, chip, sensor) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}, \"label\", \"$1\", \"sensor\", \"(.*)\")) * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name!~\"k10temp|coretemp|acpitz|amdgpu|nvme\"}",
+          "legendFormat": "{{instance}} · {{chip_name}} ({{chip}}) · {{label}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Battery, RAM & Chipset Temperatures",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "Actual and target fan RPM reported by hwmon (Steam Deck system fan and GPU fans).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "unit": "rotrpm"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*target$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 9,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "node_hwmon_fan_rpm{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\"}",
+          "legendFormat": "{{instance}} · {{chip_name}} · {{sensor}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "node_hwmon_fan_target_rpm{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\"}",
+          "legendFormat": "{{instance}} · {{chip_name}} · {{sensor}} target",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Fan Speeds (RPM)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "description": "Every hwmon temperature sensor reported by the selected hosts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 5,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 10,
+      "interval": "1m",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus1"
+          },
+          "editorMode": "code",
+          "expr": "((node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}) or label_replace(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} unless on(job, instance, chip, sensor) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\"}, \"label\", \"$1\", \"sensor\", \"(.*)\")) * on(job, instance, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\"}",
+          "legendFormat": "{{instance}} · {{chip_name}} · {{label}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "All Hardware Temperatures",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": [
+    "temperatures",
+    "hardware",
+    "node-exporter"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus1"
+        },
+        "definition": "label_values(node_hwmon_temp_celsius{job=\"node\"}, instance)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Host",
+        "multi": true,
+        "name": "instance",
+        "options": [],
+        "query": {
+          "query": "label_values(node_hwmon_temp_celsius{job=\"node\"}, instance)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "tagValuesQuery": "",
+        "tagsQuery": "",
+        "type": "query",
+        "useTags": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Temperatures",
+  "uid": "temperatures",
+  "version": 1,
+  "weekStart": ""
+}
