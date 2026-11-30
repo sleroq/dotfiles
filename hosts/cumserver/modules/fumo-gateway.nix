@@ -16,6 +16,7 @@ in
     environmentFile = config.age.secrets.fumoGatewayEnv.path;
     settings = {
       clients.pi.key_env = "FUMO_PI_KEY";
+      clients.laptop.key_env = "FUMO_LAPTOP_KEY";
       upstreams.codex = {
         base_url = "https://chatgpt.com/backend-api/codex";
         auth = {
