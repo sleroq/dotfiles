@@ -17,7 +17,10 @@ in
   services.cumcraft = {
     enable = true;
     serverName = name;
-    easyAuth.passwordFile = password.path;
+    easyAuth = {
+      passwordFile = password.path;
+      globalPasswordOnly = true;
+    };
     bluemap = {
       enable = true;
       livePlayers = true;
@@ -35,6 +38,7 @@ in
     serverProperties = {
       motd = lib.mkForce name;
       level-seed = "983821401781224";
+      white-list = lib.mkForce false;
     };
     extraStartPre = lib.mkAfter ''
       install -CDm 0644 ${pkgs.writeText "create-experiment-bluemap-world.conf" ''
