@@ -21,7 +21,7 @@
     ../../modules/feishin.nix
     ../../modules/navidrome.nix
     ../../modules/sftpgo.nix
-    ../../modules/slusha.nix
+    inputs.slusha.nixosModules.default
     ../../modules/tuwunel.nix
   ];
 
@@ -223,12 +223,50 @@
   };
   systemd.services.docker-registry.environment.OTEL_TRACES_EXPORTER = "none";
 
-  sleroq.slusha = {
-    enable = false;
-    image = "div.capybara-menkent.ts.net:5000/slusha:edge-cumming-beta";
-    environmentFile = config.age.secrets.slushaEnv.path;
-    cloudflared.tunnel = "music";
+  services.postgresql = {
+    enable = true;
+    package = pkgs.postgresql_18;
+    settings.listen_addresses = lib.mkForce "";
+    ensureDatabases = [ "slusha" ];
+    ensureUsers = [
+      {
+        name = "slusha";
+        ensureDBOwnership = true;
+      }
+    ];
   };
+
+  services.slusha = {
+    enable = true;
+    environmentFile = config.age.secrets.slushaEnv.path;
+  };
+  systemd.services.slusha = {
+    after = [ "postgresql-setup.service" ];
+    requires = [ "postgresql-setup.service" ];
+    restartTriggers = [
+      config.age.secrets.slushaEnv.file
+      config.age.secrets.slushaBunEnv.file
+    ];
+    path = lib.mkBefore [ config.services.postgresql.package ];
+    environment = {
+      PGHOST = "/run/postgresql";
+      BACKUP_DIR = lib.mkForce "/var/lib/slusha-bun/backups";
+      WEB_HOST = "127.0.0.1";
+      WEB_PORT = "18080";
+      WEB_APP_URL = "https://slusha.cum.army";
+      WHITELIST_ENABLED = "true";
+    };
+    # Do not poll Telegram until the existing PostgreSQL database is restored.
+    unitConfig.ConditionPathExists = "/var/lib/slusha-cutover/ready";
+    serviceConfig = {
+      StateDirectory = lib.mkForce "slusha-bun";
+      EnvironmentFile = lib.mkForce [
+        config.age.secrets.slushaEnv.path
+        config.age.secrets.slushaBunEnv.path
+      ];
+    };
+  };
+  sleroq.cloudflared.tunnels.music.routes."slusha.cum.army" = "http://127.0.0.1:18080";
 
   services.matrix-tuwunel = {
     enable = true;
@@ -270,6 +308,7 @@
     file = ./secrets/sftpgoUsers;
   };
   age.secrets.slushaEnv.file = ../cumserver/secrets/slushaEnv;
+  age.secrets.slushaBunEnv.file = ./secrets/slushaBunEnv;
   age.secrets.tuwunelRegistrationToken = {
     file = ./secrets/tuwunelRegistrationToken;
   };
