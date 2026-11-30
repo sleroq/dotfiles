@@ -86,6 +86,7 @@
           group = "spoiler-images";
           environmentFiles = [ config.age.secrets.spoiler-imagesEnv.path ];
         };
+        state.dataDir = "/var/lib/spoiler-images";
         initialPackage = inputs'.spoiler-images.packages.default;
         poll.interval = "10m";
       };

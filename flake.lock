@@ -3062,11 +3062,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1754595615,
-        "narHash": "sha256-eLbRaaaVjuGXbbJI/NLPXgodyS1ay/UDq9kujR/TxCo=",
+        "lastModified": 1796041102,
+        "narHash": "sha256-lRgTcZRBIo8sTUu3iLZJatM9XtaaFFQMntfnKqL2l9U=",
         "owner": "sleroq",
         "repo": "spoiler-images",
-        "rev": "d378da9dccaf4882a7189e1f7d50a0e942356edf",
+        "rev": "b52469c31713b7af0858754d00293b95be616576",
         "type": "github"
       },
       "original": {
