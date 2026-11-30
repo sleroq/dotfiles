@@ -47,7 +47,7 @@
         "type": "prometheus",
         "uid": "Prometheus1"
       },
-      "description": "Current CPU package temperature (k10temp Tctl) per host.",
+      "description": "Current CPU package temperature (AMD k10temp Tctl / Intel coretemp Package id 0) per host.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -104,13 +104,13 @@
             "uid": "Prometheus1"
           },
           "editorMode": "code",
-          "expr": "(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"k10temp\"}) * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\",label=\"Tctl\"}",
+          "expr": "(node_hwmon_temp_celsius{job=\"node\",instance=~\"${instance:regex}\"} * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=~\"k10temp|coretemp\"}) * on(job, instance, chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\",instance=~\"${instance:regex}\",label=~\"Tctl|Package id 0\"}",
           "legendFormat": "{{instance}}",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "CPU Package (Tctl)",
+      "title": "CPU Package",
       "type": "stat"
     },
     {
