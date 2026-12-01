@@ -328,6 +328,7 @@ in
         ];
         initialize = true;
         pruneOpts = [
+          "--keep-tag pre-create-keep-through-2027-01-02"
           "--keep-daily 7"
           "--keep-weekly 4"
           "--keep-monthly 4"
