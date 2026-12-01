@@ -301,7 +301,7 @@
             "uid": "Prometheus1"
           },
           "editorMode": "code",
-          "expr": "(node_hwmon_power_average_watt{job=\"node\",instance=~\"${instance:regex}\"} or node_hwmon_power_watt{job=\"node\",instance=~\"${instance:regex}\"}) * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"amdgpu\"}",
+          "expr": "((node_hwmon_power_average_watt{job=\"node\",instance=~\"${instance:regex}\"} or node_hwmon_power_watt{job=\"node\",instance=~\"${instance:regex}\"}) and on(job, instance, chip, sensor) node_hwmon_power_cap_watt{job=\"node\",instance=~\"${instance:regex}\"}) * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"amdgpu\"}",
           "hide": false,
           "legendFormat": "{{instance}} · {{chip}} · {{sensor}}",
           "range": true,
@@ -311,7 +311,7 @@
       "title": "GPU Power Usage",
       "type": "timeseries",
       "interval": "1m",
-      "description": "Average power where exported, otherwise instantaneous power. Only amdgpu chips are included."
+      "description": "Average power where exported, otherwise instantaneous power. Only amdgpu power sensors with a reported power cap are included, excluding desktop Ryzen iGPU sensors that mirror full CPU socket PPT."
     },
     {
       "datasource": {
@@ -367,17 +367,18 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum((node_hwmon_power_average_watt{job=\"node\",instance=~\"${instance:regex}\"} or node_hwmon_power_watt{job=\"node\",instance=~\"${instance:regex}\"}) * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"amdgpu\"})",
+          "expr": "sum by (instance) (((node_hwmon_power_average_watt{job=\"node\",instance=~\"${instance:regex}\"} or node_hwmon_power_watt{job=\"node\",instance=~\"${instance:regex}\"}) and on(job, instance, chip, sensor) node_hwmon_power_cap_watt{job=\"node\",instance=~\"${instance:regex}\"}) * on(job, instance, chip) group_left() node_hwmon_chip_names{job=\"node\",instance=~\"${instance:regex}\",chip_name=\"amdgpu\"})",
           "hide": false,
           "instant": true,
-          "legendFormat": "AMD GPUs",
+          "legendFormat": "{{instance}}",
           "range": false,
           "refId": "A"
         }
       ],
       "title": "GPU Total Power",
       "type": "gauge",
-      "interval": "1m"
+      "interval": "1m",
+      "description": "Total GPU power per host across amdgpu power sensors with a reported power cap, excluding desktop Ryzen iGPU sensors that mirror full CPU socket PPT."
     },
     {
       "datasource": {
