@@ -243,7 +243,6 @@
                 secrets = import ./hosts/cumserver/secrets/default.nix;
               };
               modules = [
-                inputs.cumcraft.nixosModules.default
                 inputs.disko.nixosModules.disko
                 inputs.mailserver.nixosModules.default
                 inputs.starflake.nixosModules.default

@@ -13,7 +13,6 @@
     (modulesPath + "/profiles/qemu-guest.nix")
     ./disk-config.nix
     ./modules/caddy.nix
-    ./modules/cumcraft-create-experiment.nix
     ./modules/fumo-gateway.nix
     ./modules/attic.nix
     ./modules/dev-env.nix
@@ -367,7 +366,6 @@
   nixpkgs.config.allowUnfreePredicate =
     pkg:
     builtins.elem (lib.getName pkg) [
-      "minecraft-server"
       "sieve"
     ];
 
