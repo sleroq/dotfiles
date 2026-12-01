@@ -1,7 +1,0 @@
-{
-  "id": "pi-fast",
-  "description": "Control the local Pi Fast extension from the composer.",
-  "requirements": {
-    "paseo": ">=0.15.1 <0.19.0"
-  }
-}

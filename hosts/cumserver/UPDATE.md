@@ -7,8 +7,7 @@ temporary-file constraints; preserve unrelated edits, custom forks and holds.
    and user units, rootful/rootless containers, monitoring and available disk/RAM.
    Identify Nix, image, unmanaged and separately deployed services; don't rebuild
    unknown images. Compare changed versions and check release notes for major
-   migrations and compatibility, not every unchanged dependency. Check Paseo plugin
-   API/manifest requirements against its daemon before building.
+   migrations and compatibility, not every unchanged dependency.
 2. **Update and build:** refresh relevant inputs and image digests; exact revisions
    belong in `flake.lock`. Evaluate the target, run focused checks, and retain a
    working locked revision if upstream packaging is broken. Inspect source changes

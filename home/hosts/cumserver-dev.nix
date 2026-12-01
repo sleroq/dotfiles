@@ -76,7 +76,6 @@
     ssh = {
       enable = true;
       enableDefaultConfig = false;
-      includes = [ "/etc/paseo/ssh-config" ];
     };
 
     tmux = {

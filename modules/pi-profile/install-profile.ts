@@ -64,7 +64,6 @@ function linkProfileResources(release: string, agent: string, home: string, back
   }
   mkdirSync(join(release, "skills"), { recursive: true });
   linkResource(join(home, ".agents/skills"), join(release, "skills"), home, backup);
-  linkResource(join(home, ".pi/paseo-skills"), join(release, "paseo-skills"), home, backup);
   linkResource(join(home, ".config/ast-grep"), join(release, "ast-grep"), home, backup);
   linkResource(join(home, "sgconfig.yml"), join(release, "sgconfig.yml"), home, backup);
   linkResource(join(home, "develop/frg/sgconfig.yml"), join(release, "sgconfig-frg.yml"), home, backup);
@@ -83,7 +82,7 @@ function sharedPackageSources(release: string) {
 }
 
 async function syncProfile(release: string, agent: string, home: string, env: NodeJS.ProcessEnv) {
-  const args = [join(release, "modules/paseo/pi-profile.mjs"), join(release, "pi/settings.json"), join(release, "remote-mcp.json"), agent, join(release, "pi/models.json")];
+  const args = [join(release, "modules/pi-profile/pi-profile.mjs"), join(release, "pi/settings.json"), join(release, "remote-mcp.json"), agent, join(release, "pi/models.json")];
   await $`${process.execPath} ${args}`.env(env).cwd(home);
 }
 

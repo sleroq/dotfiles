@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 async function fixture() {
-  const directory = await mkdtemp(join(tmpdir(), "paseo-profile-"));
+  const directory = await mkdtemp(join(tmpdir(), "dotfiles-profile-"));
   directories.push(directory);
   const home = join(directory, "home");
   await mkdir(join(home, ".pi/agent"), { recursive: true });
@@ -95,7 +95,7 @@ test("existing real resource directories are backed up before switching", async 
   await seedProfile(home, manifest(second));
 
   expect((await lstat(extensions)).isSymbolicLink()).toBe(true);
-  const backups = join(home, ".local/share/paseo/profile/backups");
+  const backups = join(home, ".local/share/dotfiles/profile/backups");
   const entries = await readdir(backups);
   expect(entries).toHaveLength(1);
   for (const backup of entries) {

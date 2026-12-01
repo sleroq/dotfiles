@@ -34,7 +34,7 @@ async function fixture() {
   write(repository, "home/config/pi/agent/auth.json", "fixture-private-credential");
   write(repository, "home/config/pi/agent/extensions/other.ts", "export default function () {}\n");
   for (const file of ["pi-profile.mjs", "install-profile.ts", "ast-grep.ts"]) {
-    write(repository, `modules/paseo/${file}`, "export {};\n");
+    write(repository, `modules/pi-profile/${file}`, "export {};\n");
   }
   await $`git -C ${repository} init -q`.quiet();
   await commit(repository);
@@ -55,7 +55,7 @@ test("exports the published Fumo package without a source checkout or duplicate 
   const { release, entries } = await unpack(bundle.archive, directory);
   const settings = JSON.parse(readFileSync(join(release, "pi/settings.json"), "utf8"));
   expect(settings.packages).toEqual([packageSource]);
-  expect(settings.httpProxy).toBe("http://127.0.0.1:2080");
+  expect(settings.httpProxy).toBeUndefined();
   expect(settings.extensions).toBeUndefined();
   expect(entries).toContain("./pi/extensions/other.ts");
   for (const excluded of ["pi/extensions/fumo/", "auth.json", "gateway.json", "node_modules"]) {

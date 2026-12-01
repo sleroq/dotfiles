@@ -1,14 +1,10 @@
 {
   pkgs,
-  inputs',
   lib,
   ...
 }:
 
 let
-  paseoPackages = import ../../modules/paseo/packages.nix {
-    inherit pkgs inputs';
-  };
   bottles = pkgs.bottles.override {
     bottles-unwrapped = pkgs.bottles-unwrapped.override {
       python3Packages = pkgs.python3Packages.overrideScope (
@@ -57,7 +53,6 @@ in
     programs = {
       remmina.enable = false;
       pi.enable = true;
-      paseo.enable = true;
       pi.cloudflare.enable = true;
       kitty.enable = true;
       obs.enable = true;
@@ -70,7 +65,7 @@ in
   home.packages = with pkgs; [
     exodus
     obsidian
-    paseoPackages.desktop
+    (callPackage ../../packages/rift.nix { })
     # ollama-rocm
     # chatbox
     scrcpy

@@ -23,7 +23,6 @@
     ./modules/monitoring
     ./modules/bore.nix
     ./modules/podman.nix
-    ./modules/paseo-relay.nix
     ../../modules/broadcast-box.nix
     ./modules/tuwunel.nix
     ./modules/element-call.nix

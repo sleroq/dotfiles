@@ -18,7 +18,6 @@ in
     ./herdr.nix
     ./himalaya.nix
     ./opencode.nix
-    ./paseo.nix
     ./pi.nix
     ./rcmd.nix
   ];

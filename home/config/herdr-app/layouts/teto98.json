@@ -33,7 +33,7 @@
             }
           },
           "size": {
-            "px": 70
+            "px": 64.61499786376953
           },
           "window_drag": true
         },
@@ -51,16 +51,16 @@
                   }
                 },
                 "reveal": "always",
-                "height": 15,
+                "height": 13.845999717712402,
                 "position": "top"
               },
               "background": "#000000",
               "border": {
-                "width": 2.5,
+                "width": 2.308000087738037,
                 "color": "#c0c0c0"
               },
               "focus": {
-                "width": 2.5,
+                "width": 2.308000087738037,
                 "color": "#c0c0c0"
               },
               "radius": 0,
@@ -86,7 +86,7 @@
         }
       },
       "size": {
-        "px": 23.33300018310547
+        "px": 21.538000106811523
       },
       "window_drag": true
     }

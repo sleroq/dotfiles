@@ -3,9 +3,9 @@ import { $ } from "bun";
 import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { exportProfile } from "./deploy-pi-profile";
-import { syncProfile } from "../modules/paseo/pi-profile.mjs";
-import { installProfile, profileIsCurrent } from "../modules/paseo/install-profile";
+import { exportProfile, resolveHost } from "./deploy-pi-profile";
+import { syncProfile } from "../modules/pi-profile/pi-profile.mjs";
+import { installProfile, profileIsCurrent } from "../modules/pi-profile/install-profile";
 
 const root = resolve(import.meta.dir, "..");
 
@@ -31,11 +31,7 @@ test("the work profile uses the private Exa file without proxying Pi or Exa", as
     EXA_API_KEY: '!. "$HOME/.config/pi/exa.env" && printf %s "$EXA_API_KEY"',
   });
   const entries = (await $`tar -tf - < ${work.archive}`.quiet()).stdout.toString();
-  expect(entries).toContain("./pi/extensions/paseo-skills.ts");
-  for (const name of ["paseo", "paseo-advisor", "paseo-committee", "paseo-handoff", "paseo-help", "paseo-plugin"]) {
-    expect(entries).toContain(`./paseo-skills/${name}/SKILL.md`);
-    expect(entries).not.toContain(`./skills/${name}/SKILL.md`);
-  }
+  expect(entries).not.toContain("paseo-skills");
   expect(entries).not.toContain("exa.env");
   expect(entries).not.toContain("shared/secrets");
   for (const name of ["sgconfig.yml", "svelte-parser.json", "zig-parser.json", "README.md", "tests/", "rules/common/", "rules/frg/"]) {
@@ -62,9 +58,6 @@ test.each(["work", "desktop"])("deployment scopes rules and scans Svelte and Zig
     expect(readlinkSync(join(home, ".pi/agent/AGENTS.md"))).toBe(join(release, "pi/AGENTS.md"));
     expect(readFileSync(join(home, ".pi/agent/AGENTS.md"), "utf8"))
       .toBe(readFileSync(join(root, "home/config/agents/AGENTS.md"), "utf8"));
-    expect(readlinkSync(join(home, ".pi/paseo-skills"))).toBe(join(release, "paseo-skills"));
-    expect(readFileSync(join(home, ".pi/paseo-skills/paseo/SKILL.md"), "utf8"))
-      .toBe(readFileSync(join(root, "home/config/paseo-skills/paseo/SKILL.md"), "utf8"));
     expect(readlinkSync(join(home, ".config/ast-grep"))).toBe(join(release, "ast-grep"));
     expect(readlinkSync(join(home, "develop/frg/sgconfig.yml"))).toBe(join(release, "sgconfig-frg.yml"));
 
@@ -136,16 +129,19 @@ test("syncs model and thinking defaults over host-local settings", async () => {
     const directory = join(home, ".pi/agent");
     mkdirSync(directory, { recursive: true });
     const mcp = join(home, "mcp.json");
+    const settings = join(home, "settings.json");
+    const defaults = { ...JSON.parse(readFileSync(join(root, "home/config/pi/agent/settings.json"), "utf8")), defaultProvider: "fumo", defaultModel: "fixture-model" };
+    writeFileSync(settings, JSON.stringify(defaults));
     writeFileSync(mcp, JSON.stringify({ mcpServers: {} }));
     writeFileSync(join(directory, "settings.json"), JSON.stringify({
-      defaultProvider: "fumo", defaultModel: "codex/gpt-6.1-sol", defaultThinkingLevel: "low", theme: "light",
+      defaultProvider: "fumo", defaultModel: "old-model", defaultThinkingLevel: "low", theme: "light",
     }));
 
-    await syncProfile(join(root, "home/config/pi/agent/settings.json"), mcp, directory, undefined, home);
+    await syncProfile(settings, mcp, directory);
     const actual = JSON.parse(readFileSync(join(directory, "settings.json"), "utf8"));
-    expect(actual.defaultProvider).toBe("fumo");
-    expect(actual.defaultModel).toBe("codex/gpt-6.1-terra");
-    expect(actual.defaultThinkingLevel).toBe("high");
+    expect(actual.defaultProvider).toBe(defaults.defaultProvider);
+    expect(actual.defaultModel).toBe(defaults.defaultModel);
+    expect(actual.defaultThinkingLevel).toBe(defaults.defaultThinkingLevel);
     expect(actual.theme).toBe("light");
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -177,7 +173,7 @@ test("the managed web provider overrides saved MCP settings without resetting ot
         },
       } }));
 
-      await syncProfile(settings, mcp, directory, undefined, home);
+      await syncProfile(settings, mcp, directory);
       expect(JSON.parse(readFileSync(current, "utf8")).mcpServers).toEqual({
         exa: { enabled, env: { EXA_API_KEY: "local-key" } },
         radius: {
@@ -219,4 +215,9 @@ test.each(["${EXA_API_KEY}", "host-local-test-key"])("migrates the old Exa place
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("uses ordinary SSH targets", () => {
+  for (const host of ["work", "cumserver", "desktop", "user@example"]) expect(resolveHost(host)).toBe(host);
+  expect(() => resolveHost("-invalid")).toThrow();
 });

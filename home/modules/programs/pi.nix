@@ -125,7 +125,7 @@ in
         fi
       done
 
-      run ${pkgs.nodejs_24}/bin/node ${../../../modules/paseo/pi-profile.mjs} \
+      run ${pkgs.nodejs_24}/bin/node ${../../../modules/pi-profile/pi-profile.mjs} \
         ${settings} \
         ${mcpDefaults} \
         "$HOME/.pi/agent" \
@@ -133,8 +133,6 @@ in
 
       $DRY_RUN_CMD ln -sfn $VERBOSE_ARG \
         ${opts.realConfigs}/agents/AGENTS.md "$HOME/.pi/agent/AGENTS.md"
-      $DRY_RUN_CMD ln -sfn $VERBOSE_ARG \
-        ${opts.realConfigs}/paseo-skills "$HOME/.pi/paseo-skills"
 
       for path in ${opts.realConfigs}/pi/agent/*; do
         case "$path" in

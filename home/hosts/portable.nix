@@ -40,6 +40,7 @@ in
       '')
       nerd-fonts.jetbrains-mono
       inputs'.agenix.packages.default
+      (callPackage ../../packages/rift.nix { })
       ffmpeg
       rsync
       wget
@@ -115,7 +116,6 @@ in
       himalaya.enable = true;
       rcmd.enable = true;
       pi.enable = true;
-      paseo.enable = true;
       pi.cloudflare.enable = true;
       pi.webSearch.provider = "radius";
       opencode.enable = true;

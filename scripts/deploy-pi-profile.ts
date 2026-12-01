@@ -5,11 +5,10 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type { ProfileMetadata } from "../modules/paseo/install-profile.ts";
+import type { ProfileMetadata } from "../modules/pi-profile/install-profile.ts";
 
 const root = resolve(import.meta.dir, "..");
-const aliases = new Map([["work", "work"], ["cumserver", "paseo@cumserver"], ["desktop", "paseo@desktop"]]);
-const installerFiles = ["modules/paseo/pi-profile.mjs", "modules/paseo/install-profile.ts", "modules/paseo/ast-grep.ts"];
+const installerFiles = ["modules/pi-profile/pi-profile.mjs", "modules/pi-profile/install-profile.ts", "modules/pi-profile/ast-grep.ts"];
 
 interface ProfileBundle {
   metadata: ProfileMetadata;
@@ -39,7 +38,7 @@ function resourceName(path: string) {
     if (["AGENTS.md", "models.json", "settings.json", "mcp.json"].includes(name)
       || ["agents", "extensions", "prompts", "sounds"].includes(name.split("/")[0] ?? "")) return `pi/${name}`;
   }
-  for (const [prefix, target] of [["home/config/agents/skills/", "skills/"], ["home/config/paseo-skills/", "paseo-skills/"], ["home/config/ast-grep/", "ast-grep/"]]) {
+  for (const [prefix, target] of [["home/config/agents/skills/", "skills/"], ["home/config/ast-grep/", "ast-grep/"]]) {
     if (prefix && path.startsWith(prefix)) return target + path.slice(prefix.length);
   }
   if (installerFiles.includes(path)) {
@@ -94,7 +93,7 @@ export async function exportProfile(ref?: string, directory = root, host?: strin
     files.set(name, { data, mode: executable ? 0o700 : 0o600 });
   }
 
-  const required = ["pi/AGENTS.md", "pi/settings.json", "pi/mcp.json", "pi/models.json", "modules/paseo/pi-profile.mjs", "modules/paseo/install-profile.ts"];
+  const required = ["pi/AGENTS.md", "pi/settings.json", "pi/mcp.json", "pi/models.json", "modules/pi-profile/pi-profile.mjs", "modules/pi-profile/install-profile.ts"];
   const missing = required.filter(name => !files.has(name));
   if (missing.length) throw new Error(`Profile source lacks required files: ${missing.join(", ")}`);
   const digest = createHash("sha256");
@@ -144,9 +143,8 @@ async function syncExaEnv(target: string, check: boolean) {
 }
 
 export function resolveHost(host: string) {
-  const target = aliases.get(host) ?? host;
-  if (target.startsWith("-")) throw new Error("SSH target cannot start with '-'");
-  return target;
+  if (host.startsWith("-")) throw new Error("SSH target cannot start with '-'");
+  return host;
 }
 
 export const remoteEnvironment = 'export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.npm/bin:$HOME/.nix-profile/bin:/run/current-system/sw/bin:/etc/profiles/per-user/$(id -un)/bin:$PATH"; ';
@@ -156,12 +154,12 @@ export async function deployHost(host: string, bundle: ProfileBundle, options: D
   const secretsCurrent = profile !== "work" || await syncExaEnv(target, options.check ?? false);
   const args = [JSON.stringify(bundle.metadata), options.check ? "check" : "apply", String(options["skip-packages"] ?? false)];
   const release = 'release="$HOME/.local/share/pi-profile/releases/"' + quote(bundle.metadata.contentDigest) + '; ';
-  const prepare = options.check ? '[ -f "$release/modules/paseo/install-profile.ts" ] || exit 1; '
+  const prepare = options.check ? '[ -f "$release/modules/pi-profile/install-profile.ts" ] || exit 1; '
     : 'umask 077; mkdir -p "$release" || exit; tar -xmf - -C "$release" || exit; ';
   const workRuntime = profile !== "work" ? "" : options.check
     ? `zsh -lic 'test "$(readlink -f "$(command -v pi)")" = "$(readlink -f /usr/bin/pi)"' || exit 1; `
     : 'mkdir -p "$HOME/.local/bin" || exit; ln -sfn /usr/bin/pi "$HOME/.local/bin/pi" || exit; ';
-  const remote = remoteEnvironment + release + prepare + workRuntime + 'exec bun "$release/modules/paseo/install-profile.ts" ' + args.map(quote).join(" ");
+  const remote = remoteEnvironment + release + prepare + workRuntime + 'exec bun "$release/modules/pi-profile/install-profile.ts" ' + args.map(quote).join(" ");
   const result = options.check
     ? await $`ssh -n ${target} ${remote}`.nothrow()
     : await $`ssh ${target} ${remote} < ${bundle.archive}`.nothrow();
