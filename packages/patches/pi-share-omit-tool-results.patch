@@ -1,0 +1,147 @@
+diff --git a/packages/coding-agent/src/core/session-export.ts b/packages/coding-agent/src/core/session-export.ts
+index 878446a..1e862f5 100644
+--- a/packages/coding-agent/src/core/session-export.ts
++++ b/packages/coding-agent/src/core/session-export.ts
+@@ -1,14 +1,21 @@
+ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+ import { dirname } from "node:path";
+ import { resolvePath } from "../utils/paths.ts";
+-import { CURRENT_SESSION_VERSION, type SessionHeader, type SessionManager } from "./session-manager.ts";
++import {
++	CURRENT_SESSION_VERSION,
++	type SessionEntry,
++	type SessionHeader,
++	type SessionManager,
++} from "./session-manager.ts";
+ 
+ type TrailingEntries = (parentId: string | null, timestamp: string) => readonly object[];
++type EntryFilter = (entry: SessionEntry) => boolean;
+ 
+ /** Serialize the current branch and optional export-only entries as JSONL. */
+ export function serializeSessionBranch(
+ 	sessionManager: SessionManager,
+ 	createTrailingEntries?: TrailingEntries,
++	includeEntry?: EntryFilter,
+ ): string {
+ 	const timestamp = new Date().toISOString();
+ 	const header: SessionHeader = {
+@@ -21,6 +28,7 @@ export function serializeSessionBranch(
+ 	const entries: object[] = [header];
+ 	let parentId: string | null = null;
+ 	for (const entry of sessionManager.getBranch()) {
++		if (includeEntry && !includeEntry(entry)) continue;
+ 		entries.push({ ...entry, parentId });
+ 		parentId = entry.id;
+ 	}
+@@ -33,6 +41,7 @@ export function exportSessionToJsonl(
+ 	sessionManager: SessionManager,
+ 	outputPath?: string,
+ 	createTrailingEntries?: TrailingEntries,
++	includeEntry?: EntryFilter,
+ ): string {
+ 	const filePath = resolvePath(
+ 		outputPath ?? `session-${new Date().toISOString().replace(/[:.]/g, "-")}.jsonl`,
+@@ -40,6 +49,6 @@ export function exportSessionToJsonl(
+ 	);
+ 	const dir = dirname(filePath);
+ 	if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+-	writeFileSync(filePath, serializeSessionBranch(sessionManager, createTrailingEntries));
++	writeFileSync(filePath, serializeSessionBranch(sessionManager, createTrailingEntries, includeEntry));
+ 	return filePath;
+ }
+diff --git a/packages/coding-agent/src/modes/interactive/session-share.ts b/packages/coding-agent/src/modes/interactive/session-share.ts
+index a62a7e1..0f2c747 100644
+--- a/packages/coding-agent/src/modes/interactive/session-share.ts
++++ b/packages/coding-agent/src/modes/interactive/session-share.ts
+@@ -46,10 +46,18 @@ export function createShareTrailingEntries(
+ 	];
+ }
+ 
+-/** Export the current branch with presentation metadata for Radius. */
++/** Export the current branch for Radius without uploading tool results. */
+ export function exportSessionForShare(filePath: string, session: AgentSession): void {
+-	exportSessionToJsonl(session.sessionManager, filePath, (parentId, timestamp) =>
+-		createShareTrailingEntries(session, parentId, timestamp),
++	const { sessionManager } = session;
++	exportSessionToJsonl(
++		sessionManager,
++		filePath,
++		(parentId, timestamp) => createShareTrailingEntries(session, parentId, timestamp),
++		(entry) => {
++			// A context edit can also carry tool result content.
++			const source = entry.type === "context_edit" ? sessionManager.getEntry(entry.targetId) : entry;
++			return source?.type !== "message" || source.message.role !== "toolResult";
++		},
+ 	);
+ }
+ 
+diff --git a/packages/coding-agent/test/export-jsonl-share.test.ts b/packages/coding-agent/test/export-jsonl-share.test.ts
+index 5e66859..52f8727 100644
+--- a/packages/coding-agent/test/export-jsonl-share.test.ts
++++ b/packages/coding-agent/test/export-jsonl-share.test.ts
+@@ -21,7 +21,7 @@ describe("JSONL share export", () => {
+ 		}
+ 	});
+ 
+-	it("adds presentation data without changing conversation IDs or links", async () => {
++	it("omits tool results and preserves links between the remaining entries", async () => {
+ 		const tempDir = mkdtempSync(join(tmpdir(), "pi-jsonl-share-"));
+ 		tempDirs.push(tempDir);
+ 		const sessionManager = SessionManager.inMemory(tempDir);
+@@ -61,7 +61,12 @@ describe("JSONL share export", () => {
+ 				timestamp: Date.now(),
+ 			};
+ 			const resultId = sessionManager.appendMessage(result);
+-			const originalEntryIds = sessionManager.getBranch().map((entry) => entry.id);
++			const editId = sessionManager.appendContextEdit(resultId, { content: "edited tool result" });
++			const replyId = sessionManager.appendMessage(assistantMsg("finished"));
++			const sharedEntryIds = sessionManager
++				.getBranch()
++				.map((entry) => entry.id)
++				.filter((id) => id !== resultId && id !== editId);
+ 
+ 			const normalPath = join(tempDir, "normal.jsonl");
+ 			session.exportToJsonl(normalPath);
+@@ -73,6 +78,10 @@ describe("JSONL share export", () => {
+ 				false,
+ 			);
+ 
++			expect(normalRecords.find((record) => record.id === resultId)?.message).toEqual(result);
++			expect(normalRecords.find((record) => record.id === editId)?.targetId).toBe(resultId);
++			expect(normalRecords.find((record) => record.id === replyId)?.parentId).toBe(editId);
++
+ 			const sharePath = join(tempDir, "share.jsonl");
+ 			exportSessionForShare(sharePath, session);
+ 			const records = readFileSync(sharePath, "utf8")
+@@ -80,9 +89,10 @@ describe("JSONL share export", () => {
+ 				.split("\n")
+ 				.map((line) => JSON.parse(line) as Record<string, unknown>);
+ 			const conversationRecords = records.slice(1, -1);
+-			expect(conversationRecords.map((record) => record.id)).toEqual(originalEntryIds);
+-			expect(conversationRecords.map((record) => record.parentId)).toEqual([null, ...originalEntryIds.slice(0, -1)]);
+-			expect(conversationRecords.slice(-3).map((record) => record.id)).toEqual([userId, assistantId, resultId]);
++			expect(conversationRecords.map((record) => record.id)).toEqual(sharedEntryIds);
++			expect(conversationRecords.map((record) => record.parentId)).toEqual([null, ...sharedEntryIds.slice(0, -1)]);
++			expect(conversationRecords.slice(-3).map((record) => record.id)).toEqual([userId, assistantId, replyId]);
++			expect(conversationRecords.find((record) => record.id === assistantId)?.message).toEqual(assistant);
+ 
+ 			const shareEntry = records.at(-1) as {
+ 				id: string;
+@@ -94,7 +104,7 @@ describe("JSONL share export", () => {
+ 			expect(shareEntry).toMatchObject({
+ 				type: "custom",
+ 				customType: "pi.share",
+-				parentId: resultId,
++				parentId: replyId,
+ 				timestamp: expect.any(String),
+ 			});
+ 			expect(shareEntry.data?.systemPrompt).toBe(session.state.systemPrompt);
+@@ -113,7 +123,7 @@ describe("JSONL share export", () => {
+ 			expect(imported.buildSessionContext().messages.map((message) => message.role)).toEqual([
+ 				"user",
+ 				"assistant",
+-				"toolResult",
++				"assistant",
+ 			]);
+ 		} finally {
+ 			session.dispose();
