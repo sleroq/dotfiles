@@ -69,6 +69,7 @@ in
     # ollama-rocm
     # chatbox
     scrcpy
+    jdk25
     zig
     zls
     bottles
