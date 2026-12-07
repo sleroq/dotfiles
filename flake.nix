@@ -57,7 +57,7 @@
     home-manager-cumserver.inputs.nixpkgs.follows = "nixpkgs-cumserver";
 
     pi.url = "github:earendil-works/pi/main";
-    pi-div.url = "github:earendil-works/pi/v1.7.0";
+    pi-div.url = "github:earendil-works/pi/v1.8.0";
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     # HM-related inputs used by home modules
