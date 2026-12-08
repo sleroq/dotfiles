@@ -14,6 +14,7 @@
     ./github-runner.nix
     ./kopoka.nix
     ./remnanode.nix
+    ./slusha.nix
     ./starflake.nix
     ./telegram-bot-api.nix
     ../../modules/attic-cache.nix
@@ -21,7 +22,6 @@
     ../../modules/feishin.nix
     ../../modules/navidrome.nix
     ../../modules/sftpgo.nix
-    ../../modules/slusha.nix
     ../../modules/tuwunel.nix
   ];
 
@@ -223,13 +223,6 @@
   };
   systemd.services.docker-registry.environment.OTEL_TRACES_EXPORTER = "none";
 
-  sleroq.slusha = {
-    enable = false;
-    image = "div.capybara-menkent.ts.net:5000/slusha:edge-cumming-beta";
-    environmentFile = config.age.secrets.slushaEnv.path;
-    cloudflared.tunnel = "music";
-  };
-
   services.matrix-tuwunel = {
     enable = true;
     listenAddress = "0.0.0.0";
@@ -269,7 +262,6 @@
     group = "navidrome";
     file = ./secrets/sftpgoUsers;
   };
-  age.secrets.slushaEnv.file = ../cumserver/secrets/slushaEnv;
   age.secrets.tuwunelRegistrationToken = {
     file = ./secrets/tuwunelRegistrationToken;
   };

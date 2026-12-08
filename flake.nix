@@ -114,6 +114,8 @@
 
     kopoka.url = "github:sleroq/kopoka";
 
+    slusha.url = "github:sleroq/slusha/bun-pi-durable";
+
     spoiler-images.url = "github:sleroq/spoiler-images";
     spoiler-images.inputs.nixpkgs.follows = "nixpkgs-cumserver";
 
