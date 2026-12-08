@@ -1,0 +1,17 @@
+#!/bin/sh
+PIDFILE="/run/mini-controls.pid"
+
+case "${1:-start}" in
+  start)
+    killall mini-controls 2>/dev/null || true
+    mini-controls </dev/null >/dev/null 2>&1 &
+    echo $! > "$PIDFILE"
+    ;;
+  stop)
+    if [ -f "$PIDFILE" ]; then
+      kill "$(cat "$PIDFILE")" 2>/dev/null || true
+      rm -f "$PIDFILE"
+    fi
+    killall mini-controls 2>/dev/null || true
+    ;;
+esac
