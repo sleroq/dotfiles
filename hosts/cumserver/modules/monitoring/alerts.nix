@@ -8,6 +8,7 @@ let
   # Only persistent, writable filesystems: ignore virtual/container mounts.
   filesystems = ''job="node",fstype!~"tmpfs|devtmpfs|overlay|squashfs|ramfs|nsfs|tracefs|fuse.*",mountpoint!~"/run(/.*)?|/var/lib/(docker|containers|kubelet)(/.*)?"'';
   diskFree = "100 * node_filesystem_avail_bytes{${filesystems}} / node_filesystem_size_bytes{${filesystems}} and on(instance,device,mountpoint) node_filesystem_readonly{${filesystems}} == 0";
+  azariHomeDisk = ''node_filesystem_size_bytes{job="node",instance="azari",mountpoint="/home"}'';
   inodeFree = "100 * node_filesystem_files_free{${filesystems}} / node_filesystem_files{${filesystems}} and on(instance,device,mountpoint) node_filesystem_readonly{${filesystems}} == 0";
   mkRule =
     {
@@ -193,11 +194,20 @@ in
                 {
                   uid = "host-disk-space-low";
                   title = "Disk space low";
-                  expr = diskFree;
+                  expr = "(${diskFree}) unless on(instance,device,mountpoint) ${azariHomeDisk}";
                   threshold = 15;
                   evaluator = "lt";
                   summary = "{{ $labels.instance }}: {{ $labels.mountpoint }} disk space low";
                   description = "Less than 15% filesystem space available for 10 minutes. Check disk usage and retention before deleting data.";
+                }
+                {
+                  uid = "azari-home-disk-space-low";
+                  title = "Disk space low on azari /home";
+                  expr = "(${diskFree}) and on(instance,device,mountpoint) ${azariHomeDisk}";
+                  threshold = 7;
+                  evaluator = "lt";
+                  summary = "{{ $labels.instance }}: {{ $labels.mountpoint }} disk space low";
+                  description = "Less than 7% filesystem space available for 10 minutes. Check disk usage and retention before deleting data.";
                 }
                 {
                   uid = "host-disk-space-critical";
