@@ -143,16 +143,26 @@
           packages = {
             agent-jobs = pkgs.callPackage ./packages/agent-jobs { };
           }
-          // nixpkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
-            agent-sandbox = pkgs.callPackage ./packages/agent-sandbox.nix {
-              agent-jobs = self.packages.${system}.agent-jobs;
-              pi = inputs.pi.packages.${system}.default;
-              fumo-pi = pkgs.callPackage ./packages/fumo-pi.nix {
+          // nixpkgs.lib.optionalAttrs pkgs.stdenv.isLinux (
+            let
+              stationMini = pkgs.callPackage ./packages/station-mini { };
+            in
+            {
+              agent-sandbox = pkgs.callPackage ./packages/agent-sandbox.nix {
+                agent-jobs = self.packages.${system}.agent-jobs;
                 pi = inputs.pi.packages.${system}.default;
-                source = inputs.fumo-gateway;
+                fumo-pi = pkgs.callPackage ./packages/fumo-pi.nix {
+                  pi = inputs.pi.packages.${system}.default;
+                  source = inputs.fumo-gateway;
+                };
               };
-            };
-          };
+              station-mini-kmod-uac2 = stationMini.kmodUac2;
+              station-mini-tools = stationMini.stationTools;
+              station-mini-rootfs = stationMini.rootfs;
+              station-mini-ubi = stationMini.ubi;
+              station-mini-flash = stationMini.flash;
+            }
+          );
           checks = nixpkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
             agent-jobs =
               let

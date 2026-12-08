@@ -1,0 +1,17 @@
+#!/bin/sh
+PIDFILE="/run/mini-voice.pid"
+
+case "${1:-start}" in
+  start)
+    killall mini-voice 2>/dev/null || true
+    mini-voice 7800 </dev/null >/dev/null 2>&1 &
+    echo $! > "$PIDFILE"
+    ;;
+  stop)
+    if [ -f "$PIDFILE" ]; then
+      kill "$(cat "$PIDFILE")" 2>/dev/null || true
+      rm -f "$PIDFILE"
+    fi
+    killall mini-voice 2>/dev/null || true
+    ;;
+esac
