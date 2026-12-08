@@ -1,0 +1,27 @@
+#!/bin/sh
+case "${1:-start}" in
+  start)
+    mdev -s 2>/dev/null || true
+
+    # Attach and mount persistent data partition (mtd5 -> /bkupgrade -> /data)
+    mkdir -p /bkupgrade
+    if ! grep -q ' /bkupgrade ' /proc/mounts; then
+      mtd_num=$(awk -F: '/"bkupgrade"/ {gsub("mtd","",$1); print $1}' /proc/mtd)
+      if [ -n "$mtd_num" ]; then
+        [ -e /dev/ubi1_0 ] || ubiattach /dev/ubi_ctrl -m "$mtd_num" -d 1 2>/dev/null || true
+        mount -t ubifs /dev/ubi1_0 /bkupgrade 2>/dev/null || true
+      fi
+    fi
+    mkdir -p /bkupgrade/data /bkupgrade/data/ssh /bkupgrade/data/wifi
+
+    # CPU frequency scaling
+    echo interactive > /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || true
+    echo 1200000 > /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2>/dev/null || true
+
+    # Subtle boot indicator on SN3236 LED ring
+    led-ring solid 0044ff 40 2>/dev/null || true
+    ;;
+  stop)
+    led-ring off 2>/dev/null || true
+    ;;
+esac

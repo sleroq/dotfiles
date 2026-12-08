@@ -1,0 +1,42 @@
+#!/bin/sh
+MOD_DHD="/data/vendor/modules/dhd.ko"
+FW_BIN="/data/vendor/wifi/fw_bcm43438a1.bin"
+NVRAM="/data/vendor/wifi/nvram.txt"
+WPA_CONF="/data/wifi/wpa_supplicant.conf"
+
+case "${1:-start}" in
+  start)
+    if [ ! -f "$MOD_DHD" ] || [ ! -f "$FW_BIN" ] || [ ! -f "$NVRAM" ]; then
+      echo "S10wifi: missing vendor blobs in /data/vendor" >&2
+      exit 0
+    fi
+
+    wifi-power || true
+    usleep 200000 2>/dev/null || sleep 1
+
+    if ! lsmod | grep -q '^dhd '; then
+      insmod "$MOD_DHD" "firmware_path=$FW_BIN" "nvram_path=$NVRAM"
+    fi
+
+    i=0
+    while [ "$i" -lt 20 ] && [ ! -d /sys/class/net/wlan0 ]; do
+      usleep 250000 2>/dev/null || sleep 1
+      i=$((i + 1))
+    done
+
+    [ -d /sys/class/net/wlan0 ] || exit 0
+    ifconfig wlan0 up
+
+    if [ ! -f "$WPA_CONF" ] && [ -f /vendor/wpa_supplicant.conf ]; then
+      cp /vendor/wpa_supplicant.conf "$WPA_CONF"
+    fi
+
+    if [ -f "$WPA_CONF" ]; then
+      wpa_supplicant -B -i wlan0 -c "$WPA_CONF" -D nl80211
+      udhcpc -i wlan0 -s /usr/share/udhcpc/default.script -b -p /run/udhcpc.pid -x hostname:station-mini >/dev/null 2>&1
+    fi
+    ;;
+  stop)
+    killall udhcpc wpa_supplicant 2>/dev/null || true
+    ;;
+esac

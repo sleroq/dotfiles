@@ -1,0 +1,96 @@
+#!/bin/sh
+UDC="ff400000.dwc2_a"
+G="/sys/kernel/config/usb_gadget/station"
+BRIDGE_PID="/run/uac2-bridge.pid"
+
+start_uac2() {
+  lsmod | grep -q '^usb_f_uac2 ' || insmod /lib/modules/usb_f_uac2.ko
+
+  mkdir -p "$G"
+  cd "$G" || return 1
+  echo 0x1d6b > idVendor
+  echo 0x0104 > idProduct
+  echo 0x0100 > bcdDevice
+  echo 0x0200 > bcdUSB
+  echo 0xEF > bDeviceClass
+  echo 0x02 > bDeviceSubClass
+  echo 0x01 > bDeviceProtocol
+
+  mkdir -p strings/0x409
+  echo "YNDX0004UAC2" > strings/0x409/serialnumber
+  echo "Station Mini" > strings/0x409/manufacturer
+  echo "Station Mini USB Audio" > strings/0x409/product
+
+  mkdir -p configs/c.1/strings/0x409
+  echo "UAC2 Audio" > configs/c.1/strings/0x409/configuration
+  echo 500 > configs/c.1/MaxPower
+
+  mkdir -p functions/uac2.usb0
+  echo 3 > functions/uac2.usb0/c_chmask
+  echo 48000 > functions/uac2.usb0/c_srate
+  echo 2 > functions/uac2.usb0/c_ssize
+  echo 3 > functions/uac2.usb0/p_chmask
+  echo 48000 > functions/uac2.usb0/p_srate
+  echo 2 > functions/uac2.usb0/p_ssize
+
+  ln -sf "$G/functions/uac2.usb0" "$G/configs/c.1/uac2.usb0"
+  echo "$UDC" > "$G/UDC"
+
+  # Low-latency USB audio -> speaker bridge (silence-gated, shares dmix + Master volume)
+  usb-audio-bridge speaker hw:1,0 speaker </dev/null >/dev/null 2>&1 &
+  echo $! > "$BRIDGE_PID"
+
+  # Mini PDM microphone -> USB audio capture bridge (DC-blocked + preamped, shares dsnoop)
+  usb-audio-bridge mic mic_pdm hw:1,0 </dev/null >/dev/null 2>&1 &
+  echo $! > "${BRIDGE_PID}.mic"
+}
+
+start_rndis() {
+  mkdir -p "$G"
+  cd "$G" || return 1
+  echo 0x18d1 > idVendor
+  echo 0x4e26 > idProduct
+  echo 0x0200 > bcdUSB
+
+  mkdir -p strings/0x409
+  echo "YNDX0004RESCUE" > strings/0x409/serialnumber
+  echo "Station Mini" > strings/0x409/manufacturer
+  echo "Station Mini RNDIS" > strings/0x409/product
+
+  mkdir -p configs/c.1/strings/0x409
+  echo "RNDIS" > configs/c.1/strings/0x409/configuration
+  echo 500 > configs/c.1/MaxPower
+
+  mkdir -p functions/rndis.usb0
+  ln -sf "$G/functions/rndis.usb0" "$G/configs/c.1/rndis.usb0"
+  echo "$UDC" > "$G/UDC"
+  sleep 1
+  ifconfig usb0 192.168.5.1 up 2>/dev/null || true
+}
+
+case "${1:-start}" in
+  start)
+    mode="uac2"
+    [ -f /data/usb-mode ] && mode=$(cat /data/usb-mode)
+    case "$mode" in
+      rndis) start_rndis ;;
+      *) start_uac2 ;;
+    esac
+    # Ready indicator: brief green pulse, then off
+    (
+      led-ring solid 00ff44 50 2>/dev/null || true
+      sleep 1
+      led-ring off 2>/dev/null || true
+    ) </dev/null >/dev/null 2>&1 &
+    ;;
+  stop)
+    for pf in "$BRIDGE_PID" "${BRIDGE_PID}.mic"; do
+      if [ -f "$pf" ]; then
+        kill "$(cat "$pf")" 2>/dev/null || true
+        rm -f "$pf"
+      fi
+    done
+    killall usb-audio-bridge 2>/dev/null || true
+    [ -f "$G/UDC" ] && echo "" > "$G/UDC" 2>/dev/null || true
+    ;;
+esac

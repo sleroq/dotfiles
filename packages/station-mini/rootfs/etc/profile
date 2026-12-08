@@ -1,0 +1,6 @@
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export HOME=/root
+export TERM=xterm-256color
+export ALSA_CONFIG_DIR=/usr/share/alsa
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+export PS1='\u@\h:\w\$ '

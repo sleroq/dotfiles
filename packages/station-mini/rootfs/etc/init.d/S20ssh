@@ -1,0 +1,23 @@
+#!/bin/sh
+HOST_KEY="/data/ssh/dropbear_ed25519_host_key"
+AUTH_KEYS="/data/ssh/authorized_keys"
+
+case "${1:-start}" in
+  start)
+    mkdir -p /data/ssh /root/.ssh
+    chmod 700 /root/.ssh
+    if [ -f "$AUTH_KEYS" ]; then
+      cp "$AUTH_KEYS" /root/.ssh/authorized_keys
+      chmod 600 /root/.ssh/authorized_keys
+    fi
+    if [ ! -f "$HOST_KEY" ]; then
+      dropbearkey -t ed25519 -f "$HOST_KEY" >/dev/null 2>&1
+      sync
+    fi
+    killall dropbear 2>/dev/null || true
+    dropbear -s -g -p 22 -r "$HOST_KEY" </dev/null >/dev/null 2>&1
+    ;;
+  stop)
+    killall dropbear 2>/dev/null || true
+    ;;
+esac

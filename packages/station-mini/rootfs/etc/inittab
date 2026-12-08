@@ -1,0 +1,14 @@
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/mkdir -p /dev/pts /dev/shm /run /tmp
+::sysinit:/bin/mount -o remount,rw /
+::sysinit:/bin/mount -a
+::sysinit:/bin/hostname -F /etc/hostname
+::sysinit:/sbin/ifconfig lo 127.0.0.1 up
+null::sysinit:/etc/init.d/rcS
+
+null::respawn:/sbin/syslogd -n -S -s 200 -b 1
+null::respawn:/sbin/klogd -n
+
+::ctrlaltdel:/sbin/reboot
+null::shutdown:/etc/init.d/rcK
+null::shutdown:/bin/umount -a -r

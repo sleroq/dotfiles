@@ -1,0 +1,11 @@
+#!/bin/sh
+case "${1:-start}" in
+  start)
+    # Initialize softvol Master control by opening and closing the speaker PCM once,
+    # then set a comfortable default volume.
+    aplay -D speaker -f S16_LE -r 48000 -c 2 -d 0 /dev/null >/dev/null 2>&1 || true
+    amixer -c 0 sset Master 80% >/dev/null 2>&1 || true
+    ;;
+  stop)
+    ;;
+esac

@@ -1,0 +1,24 @@
+#!/bin/sh
+set -u
+
+case "${1:-}" in
+  deconfig)
+    ifconfig "$interface" 0.0.0.0 up
+    ;;
+  bound|renew)
+    ifconfig "$interface" "$ip" ${broadcast:+broadcast "$broadcast"} ${subnet:+netmask "$subnet"} up
+    if [ -n "${router:-}" ]; then
+      while route del default gw 0.0.0.0 dev "$interface" 2>/dev/null; do :; done
+      for r in $router; do
+        route add default gw "$r" dev "$interface"
+      done
+    fi
+    if [ -n "${dns:-}" ]; then
+      : > /tmp/resolv.conf.new
+      for d in $dns; do
+        echo "nameserver $d" >> /tmp/resolv.conf.new
+      done
+      mv /tmp/resolv.conf.new /tmp/resolv.conf
+    fi
+    ;;
+esac
