@@ -1,0 +1,18 @@
+#!/bin/sh
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+PIDFILE="/run/mini-web.pid"
+
+case "${1:-start}" in
+  start)
+    killall mini-web 2>/dev/null || true
+    mini-web 80 </dev/null >/dev/null 2>&1 &
+    echo $! > "$PIDFILE"
+    ;;
+  stop)
+    if [ -f "$PIDFILE" ]; then
+      kill "$(cat "$PIDFILE")" 2>/dev/null || true
+      rm -f "$PIDFILE"
+    fi
+    killall mini-web 2>/dev/null || true
+    ;;
+esac

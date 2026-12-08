@@ -1,0 +1,63 @@
+#!/bin/sh
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+
+case "${1:-start}" in
+  start)
+    mkdir -p /run/dbus /data/bluetooth /var/lib/bluealsa
+    chmod 755 /run/dbus /data/bluetooth /var/lib/bluealsa
+
+    # Load Broadcom UART HCI kernel modules from /data/vendor
+    insmod /data/vendor/modules/btqca.ko 2>/dev/null || true
+    insmod /data/vendor/modules/hci_uart.ko 2>/dev/null || true
+
+    # Attach BCM43438A1 on /dev/ttyS1 at 2 Mbps with BCM43430A1.hcd + factory BT MAC (wlan0 + 1)
+    if [ ! -e /sys/class/bluetooth/hci0 ]; then
+      bt_mac=""
+      if [ -r /sys/class/net/wlan0/address ]; then
+        IFS=: read -r a b c d e f < /sys/class/net/wlan0/address
+        if [ -n "$f" ]; then
+          bt_mac=$(printf '%s:%s:%s:%s:%s:%02x' "$a" "$b" "$c" "$d" "$e" $(( (0x$f + 1) % 256 )))
+        fi
+      fi
+      echo 1 > /sys/class/rfkill/rfkill0/soft 2>/dev/null || true
+      sleep 1
+      echo 0 > /sys/class/rfkill/rfkill0/soft 2>/dev/null || true
+      sleep 1
+      if [ -n "$bt_mac" ]; then
+        hciattach -n -s 115200 /dev/ttyS1 bcm43xx 2000000 flow nosleep "$bt_mac" </dev/null >/dev/null 2>&1 &
+      else
+        hciattach -n -s 115200 /dev/ttyS1 bcm43xx 2000000 flow nosleep </dev/null >/dev/null 2>&1 &
+      fi
+      i=0
+      while [ "$i" -lt 40 ] && [ ! -e /sys/class/bluetooth/hci0 ]; do
+        usleep 250000 2>/dev/null || sleep 1
+        i=$((i + 1))
+      done
+    fi
+
+    # Start system D-Bus
+    rm -f /run/dbus/system_bus_socket
+    dbus-daemon --config-file=/etc/dbus-1/system.conf --nofork --nopidfile </dev/null >/dev/null 2>&1 &
+    i=0
+    while [ "$i" -lt 20 ] && [ ! -S /run/dbus/system_bus_socket ]; do
+      usleep 100000 2>/dev/null || sleep 1
+      i=$((i + 1))
+    done
+
+    # Start BlueZ (always starts locked: Discoverable=off, Pairable=off)
+    bluetoothd -n -f /etc/bluetooth/main.conf </dev/null >/dev/null 2>&1 &
+    sleep 2
+
+    # Register locked-down NoInputNoOutput pairing agent (only accepts during web pairing window)
+    bt-agent </dev/null >/dev/null 2>&1 &
+    sleep 1
+
+    # Start SBC-only BlueALSA A2DP sink and bridge into shared dmix speaker
+    bluealsa -p a2dp-sink -i hci0 </dev/null >/dev/null 2>&1 &
+    sleep 1
+    bluealsa-aplay -D speaker --profile-a2dp --pcm-buffer-time=120000 --pcm-period-time=25000 </dev/null >/dev/null 2>&1 &
+    ;;
+  stop)
+    killall bluealsa-aplay bluealsa bt-agent bluetoothd dbus-daemon hciattach 2>/dev/null || true
+    ;;
+esac
