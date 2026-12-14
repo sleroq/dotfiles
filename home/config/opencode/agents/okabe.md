@@ -1,6 +1,7 @@
 ---
 description: "Orchestrator agent for parallel execution, delegation, and strategic planning."
 mode: all
+model: fumo/codex/gpt-6.3-astra#high
 color: "#8994B8"
 permissions:
     - action: websearch

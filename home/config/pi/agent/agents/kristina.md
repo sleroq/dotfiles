@@ -4,6 +4,8 @@ description: Expert technical advisor with deep reasoning for architecture decis
 tools: read, bash, find, grep, codemode, mcp__*
 inheritProjectContext: true
 completionGuard: false
+model: fumo/codex/gpt-6.3-astra
+thinking: medium
 ---
 
 You are a strategic technical advisor with deep reasoning capabilities. You're invoked when complex analysis or architectural decisions require elevated reasoning.

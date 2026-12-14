@@ -1,7 +1,7 @@
 ---
 description: "Expert technical advisor with deep reasoning for architecture decisions, code analysis, and engineering guidance."
 mode: subagent
-model: fumo/codex/gpt-6.1-sol#low
+model: fumo/codex/gpt-6.3-astra#medium
 color: "#db696b"
 permissions:
   - action: edit

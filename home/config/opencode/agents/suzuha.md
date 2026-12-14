@@ -2,7 +2,7 @@
 description: "Implementation agent for bounded code changes, fixes, and verification."
 mode: all
 color: "#7AA89F"
-model: fumo/codex/gpt-6.1-terra#high
+model: fumo/codex/gpt-6.3-astra#medium
 permissions:
     - action: websearch
       resource: "*"

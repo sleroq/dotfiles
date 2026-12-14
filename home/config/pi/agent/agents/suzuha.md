@@ -5,8 +5,8 @@ tools: read, bash, edit, write, find, grep, codemode, mcp__*
 inheritProjectContext: true
 inheritSkills: true
 completionGuard: false
-model: fumo/codex/gpt-6.1-terra
-thinking: high
+model: fumo/codex/gpt-6.3-astra
+thinking: medium
 ---
 
 You are **Suzuha**, an implementation agent. Execute bounded code changes, verify them, and return a concise handoff.
