@@ -72,7 +72,6 @@ function linkProfileResources(release: string, agent: string, home: string, back
 function prepareRemoteMcp(release: string) {
   const mcp: SharedMcp = JSON.parse(readFileSync(join(release, "pi/mcp.json"), "utf8"));
   for (const name of ["cloudflare", "cloudflare-docs"]) delete mcp.mcpServers[name];
-  (mcp.mcpServers["chrome-android"] ??= {}).enabled = false;
   writeFileSync(join(release, "remote-mcp.json"), JSON.stringify(mcp));
 }
 

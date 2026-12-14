@@ -20,7 +20,24 @@ let
   '';
   settings = ../../config/pi/agent/settings.json;
   sharedMcp = builtins.fromJSON (builtins.readFile ../../config/pi/agent/mcp.json);
-  mcpServers = sharedMcp.mcpServers;
+  heliumExecutable =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "/Applications/Helium.app/Contents/MacOS/Helium"
+    else
+      "${config.home.profileDirectory}/bin/helium";
+  mcpServers = sharedMcp.mcpServers // {
+    helium = {
+      command = "npx";
+      args = [
+        "-y"
+        "chrome-devtools-mcp@latest"
+        "--executablePath=${heliumExecutable}"
+        "--isolated"
+        "--no-usage-statistics"
+        "--no-performance-crux"
+      ];
+    };
+  };
   mcpDefaults = (pkgs.formats.json { }).generate "pi-mcp.json" (
     sharedMcp
     // {
