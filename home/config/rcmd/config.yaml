@@ -20,8 +20,7 @@ triggers:
   doubleTapDisabled: false
 
 # trigger + key → app
-appKeyAssignments:
-  r: {app: /Applications/Herdr.app, launchIfNotRunning: true, whenAlreadyFocusedAction: FollowGlobal}
+appKeyAssignments: {}
 
 # app → letter → saved window
 windowKeyAssignments: {}
