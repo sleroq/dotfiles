@@ -32,14 +32,17 @@
 #define FRAME_LED_STATE 0x14
 #define FRAME_CHIME 0x15
 
-/* Mic capture (48 kHz stereo dsnoop -> 16 kHz mono s16le) */
+/* Mic capture (48 kHz 4-ch S32_LE dsnoop -> filtered + AGC 16 kHz mono s16le) */
 #define MIC_HW_RATE 48000
-#define MIC_HW_CHANNELS 2
+#define MIC_HW_CHANNELS 4
 #define MIC_DECIM 3
 #define MIC_OUT_FRAMES 512
 #define MIC_HW_FRAMES (MIC_OUT_FRAMES * MIC_DECIM)
-#define MIC_GAIN 8.0f
-#define HPF_R 0.995f
+#define MIC_TARGET_RMS 0.12f
+#define MIC_NOISE_GATE_RMS 0.00012f
+#define MIC_GAIN_MIN 8.0f
+#define MIC_GAIN_IDLE 64.0f
+#define MIC_GAIN_MAX 256.0f
 #define MIC_MUTE_PATH "/run/mic-muted"
 
 /* SN3236 6-RGB LED ring */
@@ -307,8 +310,8 @@ static void *led_thread(void *arg) {
 
 /* ---------------- ALSA Helpers ---------------- */
 
-static snd_pcm_t *open_pcm(const char *name, snd_pcm_stream_t stream, unsigned int rate,
-                           unsigned int channels, snd_pcm_uframes_t period,
+static snd_pcm_t *open_pcm(const char *name, snd_pcm_stream_t stream, snd_pcm_format_t fmt,
+                           unsigned int rate, unsigned int channels, snd_pcm_uframes_t period,
                            snd_pcm_uframes_t buffer) {
   snd_pcm_t *pcm = NULL;
   if (snd_pcm_open(&pcm, name, stream, 0) < 0) {
@@ -319,7 +322,7 @@ static snd_pcm_t *open_pcm(const char *name, snd_pcm_stream_t stream, unsigned i
   snd_pcm_hw_params_alloca(&hw);
   if (snd_pcm_hw_params_any(pcm, hw) < 0 ||
       snd_pcm_hw_params_set_access(pcm, hw, SND_PCM_ACCESS_RW_INTERLEAVED) < 0 ||
-      snd_pcm_hw_params_set_format(pcm, hw, SND_PCM_FORMAT_S16_LE) < 0 ||
+      snd_pcm_hw_params_set_format(pcm, hw, fmt) < 0 ||
       snd_pcm_hw_params_set_channels(pcm, hw, channels) < 0) {
     snd_pcm_close(pcm);
     return NULL;
@@ -366,7 +369,7 @@ static int pcm_write_all(snd_pcm_t *pcm, const int16_t *samples, snd_pcm_uframes
 
 static void play_synth_chime(int kind) {
   const unsigned int rate = 24000;
-  snd_pcm_t *pcm = open_pcm("speaker", SND_PCM_STREAM_PLAYBACK, rate, 1, 512, 2048);
+  snd_pcm_t *pcm = open_pcm("speaker", SND_PCM_STREAM_PLAYBACK, SND_PCM_FORMAT_S16_LE, rate, 1, 512, 2048);
   if (!pcm) {
     return;
   }
@@ -481,7 +484,7 @@ static void *spk_thread(void *arg) {
         if (pcm) {
           snd_pcm_close(pcm);
         }
-        pcm = open_pcm("speaker", SND_PCM_STREAM_PLAYBACK, rate, 1, 512, 4096);
+        pcm = open_pcm("speaker", SND_PCM_STREAM_PLAYBACK, SND_PCM_FORMAT_S16_LE, rate, 1, 512, 4096);
         open_rate = pcm ? rate : 0;
       }
       if (pcm) {
@@ -514,12 +517,59 @@ static void *spk_thread(void *arg) {
 
 /* ---------------- Mic Capture Thread ---------------- */
 
+typedef struct {
+  float b0, b1, b2, a1, a2;
+  float z1, z2;
+} biquad_t;
+
+static void biquad_reset(biquad_t *q) {
+  q->z1 = 0.0f;
+  q->z2 = 0.0f;
+}
+
+static void biquad_init_hpf(biquad_t *q, double fc, double fs) {
+  double k = tan(M_PI * fc / fs);
+  double sq2 = 1.4142135623730951;
+  double norm = 1.0 / (1.0 + sq2 * k + k * k);
+  q->b0 = (float)norm;
+  q->b1 = (float)(-2.0 * norm);
+  q->b2 = (float)norm;
+  q->a1 = (float)(2.0 * (k * k - 1.0) * norm);
+  q->a2 = (float)((1.0 - sq2 * k + k * k) * norm);
+  biquad_reset(q);
+}
+
+static void biquad_init_lpf(biquad_t *q, double fc, double fs) {
+  double k = tan(M_PI * fc / fs);
+  double sq2 = 1.4142135623730951;
+  double norm = 1.0 / (1.0 + sq2 * k + k * k);
+  q->b0 = (float)(k * k * norm);
+  q->b1 = (float)(2.0 * k * k * norm);
+  q->b2 = (float)(k * k * norm);
+  q->a1 = (float)(2.0 * (k * k - 1.0) * norm);
+  q->a2 = (float)((1.0 - sq2 * k + k * k) * norm);
+  biquad_reset(q);
+}
+
+static inline float biquad_step(biquad_t *q, float x) {
+  float y = q->b0 * x + q->z1;
+  q->z1 = q->b1 * x - q->a1 * y + q->z2;
+  q->z2 = q->b2 * x - q->a2 * y;
+  return y;
+}
+
 static void *mic_thread(void *arg) {
   (void)arg;
-  int16_t hw_buf[MIC_HW_FRAMES * MIC_HW_CHANNELS];
+  int32_t hw_buf[MIC_HW_FRAMES * MIC_HW_CHANNELS];
+  float decim_buf[MIC_OUT_FRAMES];
   int16_t out_buf[MIC_OUT_FRAMES];
-  float prev_x[2] = {0, 0};
-  float prev_y[2] = {0, 0};
+  biquad_t hpf, lpf1, lpf2;
+  biquad_init_hpf(&hpf, 100.0, (double)MIC_HW_RATE);
+  biquad_init_lpf(&lpf1, 6500.0, (double)MIC_HW_RATE);
+  biquad_init_lpf(&lpf2, 6500.0, (double)MIC_HW_RATE);
+
+  float agc_gain = MIC_GAIN_IDLE;
+  int warmup_frames = 0;
   snd_pcm_t *cap = NULL;
   bool last_muted = false;
   int last_gen = -1;
@@ -543,26 +593,48 @@ static void *mic_thread(void *arg) {
     if (gen != last_gen) {
       last_gen = gen;
       last_muted = (access(MIC_MUTE_PATH, F_OK) == 0);
-      prev_x[0] = prev_x[1] = 0;
-      prev_y[0] = prev_y[1] = 0;
+      biquad_reset(&hpf);
+      biquad_reset(&lpf1);
+      biquad_reset(&lpf2);
+      agc_gain = MIC_GAIN_IDLE;
       mute_tick = 0;
     }
 
     if (!cap) {
-      cap = open_pcm("mic_pdm", SND_PCM_STREAM_CAPTURE, MIC_HW_RATE, MIC_HW_CHANNELS, 512, 2048);
+      cap = open_pcm("dsnoop_mic", SND_PCM_STREAM_CAPTURE, SND_PCM_FORMAT_S32_LE,
+                     MIC_HW_RATE, MIC_HW_CHANNELS, 512, 4096);
       if (!cap) {
         usleep(100000);
         continue;
       }
+      biquad_reset(&hpf);
+      biquad_reset(&lpf1);
+      biquad_reset(&lpf2);
+      agc_gain = MIC_GAIN_IDLE;
+      warmup_frames = 12; /* ~384 ms for PDM hardware RC settle */
     }
 
-    snd_pcm_sframes_t n = snd_pcm_readi(cap, hw_buf, MIC_HW_FRAMES);
-    if (n < 0) {
-      if (n == -EPIPE || n == -ESTRPIPE) {
-        if (snd_pcm_recover(cap, (int)n, 1) == 0) {
-          continue;
-        }
+    /* Read in 512-frame chunks (matching ALSA period_size) so we never overrun the 2048-frame ring. */
+    snd_pcm_sframes_t n = 0;
+    bool read_err = false;
+    while (n < MIC_HW_FRAMES && !g_stop) {
+      snd_pcm_uframes_t want = (snd_pcm_uframes_t)(MIC_HW_FRAMES - n);
+      if (want > 512) {
+        want = 512;
       }
+      snd_pcm_sframes_t got = snd_pcm_readi(cap, hw_buf + (size_t)n * MIC_HW_CHANNELS, want);
+      if (got < 0) {
+        if (got == -EPIPE || got == -ESTRPIPE) {
+          if (snd_pcm_recover(cap, (int)got, 1) == 0) {
+            continue;
+          }
+        }
+        read_err = true;
+        break;
+      }
+      n += got;
+    }
+    if (read_err) {
       snd_pcm_close(cap);
       cap = NULL;
       usleep(50000);
@@ -581,26 +653,53 @@ static void *mic_thread(void *arg) {
     }
 
     size_t out_n = (size_t)n / MIC_DECIM;
-    if (last_muted) {
+    if (last_muted || warmup_frames > 0) {
+      /* Keep filters settling during warmup while sending silence. */
+      if (warmup_frames > 0) {
+        for (snd_pcm_sframes_t f = 0; f < n; f++) {
+          float sum = (float)hw_buf[f * 4 + 0] + (float)hw_buf[f * 4 + 1] +
+                      (float)hw_buf[f * 4 + 2] + (float)hw_buf[f * 4 + 3];
+          float x = sum * (0.25f / 2147483648.0f);
+          (void)biquad_step(&lpf2, biquad_step(&lpf1, biquad_step(&hpf, x)));
+        }
+        warmup_frames--;
+      }
       memset(out_buf, 0, out_n * sizeof(int16_t));
     } else {
+      double sum_sq = 0.0;
       for (size_t o = 0; o < out_n; o++) {
-        float acc = 0.0f;
+        float y = 0.0f;
         for (size_t k = 0; k < MIC_DECIM; k++) {
           size_t f = o * MIC_DECIM + k;
-          float x0 = (float)hw_buf[f * 2 + 0];
-          float y0 = x0 - prev_x[0] + HPF_R * prev_y[0];
-          prev_x[0] = x0;
-          prev_y[0] = y0;
-
-          float x1 = (float)hw_buf[f * 2 + 1];
-          float y1 = x1 - prev_x[1] + HPF_R * prev_y[1];
-          prev_x[1] = x1;
-          prev_y[1] = y1;
-
-          acc += 0.5f * (y0 + y1);
+          float sum = (float)hw_buf[f * 4 + 0] + (float)hw_buf[f * 4 + 1] +
+                      (float)hw_buf[f * 4 + 2] + (float)hw_buf[f * 4 + 3];
+          float x = sum * (0.25f / 2147483648.0f);
+          y = biquad_step(&lpf2, biquad_step(&lpf1, biquad_step(&hpf, x)));
         }
-        float v = (acc / (float)MIC_DECIM) * MIC_GAIN;
+        decim_buf[o] = y;
+        sum_sq += (double)y * (double)y;
+      }
+
+      float rms = (out_n > 0) ? (float)sqrt(sum_sq / (double)out_n) : 0.0f;
+      if (rms > MIC_NOISE_GATE_RMS) {
+        float desired = MIC_TARGET_RMS / rms;
+        if (desired < MIC_GAIN_MIN) {
+          desired = MIC_GAIN_MIN;
+        } else if (desired > MIC_GAIN_MAX) {
+          desired = MIC_GAIN_MAX;
+        }
+        float alpha = (desired < agc_gain) ? 0.35f : 0.06f;
+        agc_gain += alpha * (desired - agc_gain);
+      } else {
+        agc_gain += 0.02f * (MIC_GAIN_IDLE - agc_gain);
+      }
+
+      for (size_t o = 0; o < out_n; o++) {
+        float s = decim_buf[o] * agc_gain;
+        if (s > 0.85f || s < -0.85f) {
+          s = tanhf(s);
+        }
+        float v = s * 32767.0f;
         if (v > 32767.0f) {
           v = 32767.0f;
         } else if (v < -32768.0f) {
