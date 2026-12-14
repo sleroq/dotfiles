@@ -47,6 +47,9 @@
     jovian.inputs.nixpkgs.follows = "nixpkgs-slekek";
 
     # Interplanetary flakes
+    miku-assistant.url = "github:sleroq/miku-assistant";
+    miku-assistant.inputs.nixpkgs.follows = "nixpkgs-interplanetary";
+
     aagl.url = "github:ezKEa/aagl-gtk-on-nix";
     aagl.inputs.nixpkgs.follows = "nixpkgs-interplanetary";
 
@@ -230,10 +233,11 @@
               tags = [ "linux-personal" ];
 
               specialArgs = {
-                inherit username;
+                inherit inputs username;
                 flakeRoot = "/home/sleroq/develop/other/dotfiles";
               };
               modules = [
+                ./hosts/interplanetary/miku.nix
                 inputs.home-manager-interplanetary.nixosModules.home-manager
                 inputs.ph.nixosModules.default
                 inputs.aagl.nixosModules.default
