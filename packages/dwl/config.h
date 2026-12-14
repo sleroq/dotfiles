@@ -127,7 +127,7 @@ static const Key keys[] = {
 	{ MODKEY, XKB_KEY_semicolon, spawn, {.v = (const char *[]) {"vicinae", "toggle", NULL}} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_p, spawn, {.v = (const char *[]) {"vicinae", "vicinae://launch/system/run?toggle=true", NULL}} },
 	{ MODKEY, XKB_KEY_z, spawn, {.v = (const char *[]) {"vicinae", "vicinae://launch/clipboard/history?toggle=true", NULL}} },
-	{ MODKEY, XKB_KEY_y, spawn, {.v = (const char *[]) {"uwsm-app", "--", "nemo", NULL}} },
+	{ MODKEY, XKB_KEY_y, spawn, {.v = (const char *[]) {"uwsm-app", "--", "luciole", NULL}} },
 	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT, XKB_KEY_l, spawn, {.v = (const char *[]) {"noctalia", "msg", "session", "lock", NULL}} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_n, spawn, {.v = (const char *[]) {"noctalia", "msg", "panel-toggle", "control-center", "notifications", NULL}} },
 	{ MODKEY, XKB_KEY_b, groupmode, {0} },

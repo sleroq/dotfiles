@@ -66,6 +66,7 @@ in
     exodus
     obsidian
     (callPackage ../../packages/rift.nix { })
+    (callPackage ../../packages/typebeat.nix { })
     # ollama-rocm
     # chatbox
     scrcpy
@@ -73,7 +74,6 @@ in
     zig
     zls
     bottles
-    (callPackage ../../packages/horizon-launcher.nix { })
     qFlipper
     # blender
     # android-studio-full

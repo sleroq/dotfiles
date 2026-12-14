@@ -47,6 +47,9 @@
     jovian.inputs.nixpkgs.follows = "nixpkgs-slekek";
 
     # Interplanetary flakes
+    luciole.url = "https://github.com/noctalia-dev/luciole/archive/refs/tags/v1.0.0.tar.gz";
+    luciole.inputs.nixpkgs.follows = "nixpkgs-interplanetary";
+
     miku-assistant.url = "github:sleroq/miku-assistant";
     miku-assistant.inputs.nixpkgs.follows = "nixpkgs-interplanetary";
 

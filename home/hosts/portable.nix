@@ -18,6 +18,7 @@ in
   imports = [
     ../shared/git.nix
     ../modules/ast-grep.nix
+    ../modules/programs/yazi.nix
     (import ../shared/shell.nix {
       inherit
         pkgs

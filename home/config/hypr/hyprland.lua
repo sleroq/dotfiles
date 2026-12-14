@@ -8,7 +8,7 @@ local hy3 = hl.plugin.hy3
 -------------------
 
 local fastTerminal = "kitty"
-local fileManager = "uwsm-app -- nemo"
+local fileManager = "uwsm-app -- luciole"
 
 local menu = "tofi-drun --drun-launch=false | xargs --no-run-if-empty uwsm-app --"
 local menuBin = "vicinae 'vicinae://launch/system/run?toggle=true'"
@@ -257,7 +257,7 @@ windowRule({ class = "pwvucontrol|com.saivert.pwvucontrol|nm-connection-editor" 
     size = { 564, "monitor_h * 0.34" },
 })
 
-for _, class in ipairs({ "Signal", "org.telegram.desktop", "vesktop", "nemo" }) do
+for _, class in ipairs({ "Signal", "org.telegram.desktop", "vesktop", "dev\\.noctalia\\.luciole" }) do
     windowRule({ class = class }, { float = true })
 end
 

@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   username,
@@ -372,7 +373,16 @@ in
       };
 
       services.desktopManager.plasma6.enable = true;
-      environment.systemPackages = [ pkgs.moonlight-qt ];
+      services.gvfs.enable = true;
+      environment.plasma6.excludePackages = with pkgs.kdePackages; [
+        dolphin
+        dolphin-plugins
+      ];
+      environment.systemPackages = [
+        pkgs.moonlight-qt
+        inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
+      ];
+      xdg.mime.defaultApplications."inode/directory" = [ "dev.noctalia.luciole.desktop" ];
     })
   ];
 }

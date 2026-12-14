@@ -13,6 +13,33 @@ in
     ./hardware-configuration.nix
   ];
 
+  nixpkgs.overlays = [
+    (
+      _final: prev:
+      let
+        inherit (prev.haskell.lib.compose) justStaticExecutables overrideCabal;
+      in
+      {
+        # Allow the Cabal-syntax 3.14 and time 1.14 shipped with this GHC.
+        hadolint = justStaticExecutables (
+          prev.haskellPackages.hadolint.override {
+            language-docker = overrideCabal (old: {
+              postPatch = (old.postPatch or "") + ''
+                substituteInPlace language-docker.cabal --replace-fail '<1.14' '<1.15'
+              '';
+            }) prev.haskellPackages.language-docker;
+            spdx = overrideCabal (old: {
+              postPatch = (old.postPatch or "") + ''
+                substituteInPlace spdx.cabal \
+                  --replace-fail '^>=3.12.1.0 || ^>=3.16.1.0' '^>=3.12.1.0 || ^>=3.14.2.0 || ^>=3.16.1.0'
+              '';
+            }) prev.haskellPackages.spdx;
+          }
+        );
+      }
+    )
+  ];
+
   # The generated disk-swap UUID no longer exists; use the shared zram swap.
   swapDevices = lib.mkForce [ ];
 

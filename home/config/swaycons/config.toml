@@ -10,7 +10,7 @@ separator = " "
 "org.daa.NeovimGtk" = { icon = "", color = "#8fff6d" }
 "org.gnome.Calculator" = { icon = "󰃬" }
 "org.gnome.clocks" = { icon = "󱑈" }
-"org.gnome.Nautilus" = { icon = "󰉖", color = "#6291d6" }
+"dev.noctalia.luciole" = { icon = "󰉖", color = "#6291d6" }
 1Password = { icon = "󰍁", color = "#0572ec" }
 Alacritty = { icon = "" }
 Deezer = { icon = "󰋋", color = "#ef5466" }
@@ -95,5 +95,4 @@ libreoffice-calc = { icon = "󰱿", color = "#00A500" }
 "zoom\\.us" = { icon = "󰕧", color = "#2d8cff" }
 aerc = { app_id = ["foot", "Alacritty"], icon = "󰇰" }
 litecli = { app_id = ["foot", "Alacritty"], icon = "󰆼", color = "#c74451" }
-nnn = { app_id = ["foot", "Alacritty", "kitty"], icon = "󰉖" }
 pgcli = { app_id = ["foot", "Alacritty", "kitty"], icon = "󰆼", color = "#c74451" }

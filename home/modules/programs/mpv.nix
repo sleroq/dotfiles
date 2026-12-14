@@ -18,4 +18,6 @@
       vo = "gpu";
     };
   };
+
+  xdg.configFile."mpv/scripts/episode-subtitles.lua".source = ../../config/mpv/episode-subtitles.lua;
 }
