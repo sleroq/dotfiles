@@ -20,6 +20,7 @@ in
     ./opencode.nix
     ./pi.nix
     ./rcmd.nix
+    ./rex.nix
   ];
 
   options.myHome.programs = {

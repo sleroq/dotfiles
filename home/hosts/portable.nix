@@ -115,6 +115,7 @@ in
       herdr.enable = true;
       himalaya.enable = true;
       rcmd.enable = true;
+      rex.enable = true;
       pi.enable = true;
       pi.cloudflare.enable = true;
       pi.webSearch.provider = "radius";
