@@ -20,21 +20,7 @@ let
   '';
   settings = ../../config/pi/agent/settings.json;
   sharedMcp = builtins.fromJSON (builtins.readFile ../../config/pi/agent/mcp.json);
-  useRadius = cfg.webSearch.provider == "radius";
-  radiusWebExposure = if useRadius then "direct" else "hidden";
-  mcpServers = sharedMcp.mcpServers // {
-    exa = sharedMcp.mcpServers.exa // {
-      enabled = !useRadius;
-    };
-    radius =
-      sharedMcp.mcpServers.radius
-      // lib.optionalAttrs useRadius { enabled = true; }
-      // {
-        toolExposure = sharedMcp.mcpServers.radius.toolExposure // {
-          tools_webSearch_run = radiusWebExposure;
-        };
-      };
-  };
+  mcpServers = sharedMcp.mcpServers;
   mcpDefaults = (pkgs.formats.json { }).generate "pi-mcp.json" (
     sharedMcp
     // {
@@ -48,26 +34,11 @@ let
           ];
     }
   );
-  exaEnv = config.age.secrets.exa-env.path;
-  loadExaEnv = ''
-    if [ -r ${lib.escapeShellArg exaEnv} ]; then
-      . ${lib.escapeShellArg exaEnv}
-      export EXA_API_KEY
-    fi
-  '';
 in
 {
   options.myHome.programs.pi = {
     enable = lib.mkEnableOption "Pi coding agent";
     cloudflare.enable = lib.mkEnableOption "Cloudflare Pi MCP servers";
-    webSearch.provider = lib.mkOption {
-      type = lib.types.enum [
-        "exa"
-        "radius"
-      ];
-      default = "exa";
-      description = "Web search provider for Pi. Radius uses the organization's Parallel tier.";
-    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -88,20 +59,6 @@ in
 
     home.activation.removeLegacyPi = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       run rm -f "${config.xdg.cacheHome}/.bun/bin/pi" "$HOME/.bun/bin/pi"
-    '';
-
-    age.secrets.exa-env = {
-      file = ../../../shared/secrets/exa-env;
-      path = "${config.xdg.configHome}/pi/exa.env";
-      mode = "0600";
-    };
-    home.sessionVariablesExtra = loadExaEnv;
-    programs.zsh.envExtra = loadExaEnv;
-    programs.bash.initExtra = loadExaEnv;
-    programs.nushell.extraEnv = lib.mkAfter ''
-      if (${builtins.toJSON exaEnv} | path exists) {
-        $env.EXA_API_KEY = (open --raw ${builtins.toJSON exaEnv} | str replace --regex '^EXA_API_KEY=' "" | str replace --regex '\n$' "")
-      }
     '';
 
     home.sessionVariables = {

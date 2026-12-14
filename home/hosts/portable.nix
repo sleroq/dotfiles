@@ -118,7 +118,6 @@ in
       rex.enable = true;
       pi.enable = true;
       pi.cloudflare.enable = true;
-      pi.webSearch.provider = "radius";
       opencode.enable = true;
       # mpv.enable = true; # waiting for fix
       ghostty.enable = true;

@@ -2,7 +2,7 @@
 import { $ } from "bun";
 import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { ProfileMetadata } from "../modules/pi-profile/install-profile.ts";
@@ -82,12 +82,6 @@ export async function exportProfile(ref?: string, directory = root, host?: strin
     if (name === "pi/mcp.json") {
       const mcp = JSON.parse(data.toString());
       for (const server of ["cloudflare", "cloudflare-docs"]) delete mcp.mcpServers[server];
-      if (host === "work") {
-        mcp.mcpServers.exa.env = {
-          ...mcp.mcpServers.exa.env,
-          EXA_API_KEY: '!. "$HOME/.config/pi/exa.env" && printf %s "$EXA_API_KEY"',
-        };
-      }
       data = Buffer.from(`${JSON.stringify(mcp, null, 2)}\n`);
     }
     files.set(name, { data, mode: executable ? 0o700 : 0o600 });
@@ -127,21 +121,6 @@ function quote(value: string) {
   return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
-async function syncExaEnv(target: string, check: boolean) {
-  const identity = join(homedir(), ".ssh/id_ed25519");
-  const source = join(root, "shared/secrets/exa-env");
-  const secret = (await $`age --decrypt -i ${identity} ${source}`.quiet()).stdout;
-  const digest = createHash("sha256").update(secret).digest("hex");
-  const remote = check
-    ? 'test "$(sha256sum "$HOME/.config/pi/exa.env" | cut -d " " -f 1)" = ' + quote(digest)
-      + ' && test "$(stat -c %a "$HOME/.config/pi/exa.env")" = 600'
-    : 'umask 077; install -d -m 700 "$HOME/.config/pi" && install -m 600 /dev/stdin "$HOME/.config/pi/exa.env"';
-  const result = check
-    ? await $`ssh -n ${target} ${remote}`.quiet().nothrow()
-    : await $`ssh ${target} ${remote} < ${secret}`.quiet();
-  return result.exitCode === 0;
-}
-
 export function resolveHost(host: string) {
   if (host.startsWith("-")) throw new Error("SSH target cannot start with '-'");
   return host;
@@ -151,7 +130,6 @@ export const remoteEnvironment = 'export PATH="$HOME/.local/bin:$HOME/.bun/bin:$
 
 export async function deployHost(host: string, bundle: ProfileBundle, options: DeploymentOptions, profile = host) {
   const target = resolveHost(host);
-  const secretsCurrent = profile !== "work" || await syncExaEnv(target, options.check ?? false);
   const args = [JSON.stringify(bundle.metadata), options.check ? "check" : "apply", String(options["skip-packages"] ?? false)];
   const release = 'release="$HOME/.local/share/pi-profile/releases/"' + quote(bundle.metadata.contentDigest) + '; ';
   const prepare = options.check ? '[ -f "$release/modules/pi-profile/install-profile.ts" ] || exit 1; '
@@ -163,7 +141,7 @@ export async function deployHost(host: string, bundle: ProfileBundle, options: D
   const result = options.check
     ? await $`ssh -n ${target} ${remote}`.nothrow()
     : await $`ssh ${target} ${remote} < ${bundle.archive}`.nothrow();
-  const success = result.exitCode === 0 && secretsCurrent;
+  const success = result.exitCode === 0;
   const state = success ? (options.check ? "current" : "applied") : (options.check ? "outdated/unreachable" : "FAILED");
   const { sourceCommit, contentDigest, dirty } = bundle.metadata;
   console.log(`${host}: ${state} commit=${sourceCommit} digest=${contentDigest} dirty=${dirty}`);

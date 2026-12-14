@@ -37,12 +37,13 @@ function mergeSettings(defaults, current, managed) {
 function mergeMcp(defaults, current, managed) {
   const servers = { ...current.mcpServers };
   for (const name of managed.mcpServers ?? []) delete servers[name];
-  for (const name of ["cloudflare", "cloudflare-docs"]) {
+  for (const name of ["cloudflare", "cloudflare-docs", "radius"]) {
     if (!Object.hasOwn(defaults.mcpServers, name)) delete servers[name];
   }
   for (const [name, definition] of Object.entries(defaults.mcpServers)) {
     const existing = current.mcpServers?.[name] ?? {};
     servers[name] = { ...definition };
+    if (name === "parallel" || name === "exa") continue;
     for (const key of ["exposure", "auth", "headers", "oauth"]) {
       if (Object.hasOwn(existing, key)) servers[name][key] = existing[key];
     }
@@ -54,9 +55,6 @@ function mergeMcp(defaults, current, managed) {
     }
     if (existing.env) {
       servers[name].env = { ...existing.env, ...definition.env };
-      if (Object.hasOwn(existing.env, "EXA_API_KEY") && existing.env.EXA_API_KEY !== "${EXA_API_KEY}") {
-        servers[name].env.EXA_API_KEY = existing.env.EXA_API_KEY;
-      }
     }
   }
   return { ...defaults, ...current, mcpServers: servers };

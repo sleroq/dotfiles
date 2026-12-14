@@ -23,6 +23,10 @@ let
     }
   );
   opencode = pkgs.writeShellScriptBin "opencode" ''
+    if [ -r ${lib.escapeShellArg config.age.secrets.exa-env.path} ]; then
+      . ${lib.escapeShellArg config.age.secrets.exa-env.path}
+      export EXA_API_KEY
+    fi
     exec ${inputs'.llm-agents.packages.opencode2}/bin/opencode2 "$@"
   '';
 in
@@ -30,6 +34,7 @@ in
   options.myHome.programs.opencode.enable = lib.mkEnableOption "OpenCode AI coding assistant";
 
   config = lib.mkIf cfg.enable {
+    age.secrets.exa-env.file = ../../../shared/secrets/exa-env;
     home.packages = [
       pkgs.beans
       opencode

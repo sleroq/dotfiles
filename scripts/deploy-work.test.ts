@@ -41,12 +41,7 @@ if(phase==="pi") event.proxy=JSON.parse(await tar("-xOf","-","./pi/settings.json
 appendFileSync(process.env.TEST_LOG,JSON.stringify(event)+"\\n");
 if(phase===process.env.FAIL_PHASE) process.exit(23);
 `, { mode: 0o700 });
-  writeFileSync(join(bin, "age"), `#!${process.execPath}
-import {appendFileSync} from "node:fs";
-appendFileSync(process.env.TEST_LOG,JSON.stringify({phase:"age",args:process.argv.slice(2)})+"\\n");
-process.stdout.write("EXA_API_KEY=test-only\\n");
-`, { mode: 0o700 });
-  for (const command of ["sudo", "systemctl", "paru"]) {
+  for (const command of ["sudo", "systemctl", "paru", "age"]) {
     writeFileSync(join(bin, command), `#!/bin/sh\nprintf 'Unexpected service/package operation: ${command}\\n' >&2\nexit 99\n`, { mode: 0o700 });
   }
 
@@ -64,8 +59,8 @@ test("syncs Pi to an arbitrary SSH host without a checkout or service operations
   const { directory, result, events } = await deployFixture();
   try {
     expect(result.exitCode, result.stderr.toString()).toBe(0);
-    expect(events.map(event => event.phase)).toEqual(["preflight", "age", "secret", "pi"]);
-    for (const event of events.filter(event => event.phase !== "age")) {
+    expect(events.map(event => event.phase)).toEqual(["preflight", "pi"]);
+    for (const event of events) {
       expect(event.args.at(-2)).toBe("oleg@arch-example");
     }
     const pi = events.find(event => event.phase === "pi")!;
@@ -82,8 +77,7 @@ test("syncs Pi to an arbitrary SSH host without a checkout or service operations
 
 test.each([
   ["preflight", ["preflight"]],
-  ["secret", ["preflight", "age", "secret"]],
-  ["pi", ["preflight", "age", "secret", "pi"]],
+  ["pi", ["preflight", "pi"]],
 ])("stops after %s fails and returns a failure exit code", async (phase, expected) => {
   const { directory, result, events } = await deployFixture(phase);
   try {

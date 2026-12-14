@@ -9,7 +9,7 @@ import { installProfile, profileIsCurrent } from "../modules/pi-profile/install-
 
 const root = resolve(import.meta.dir, "..");
 
-test("the work profile uses the private Exa file without proxying Pi or Exa", async () => {
+test("work and shared profiles use the same keyless search servers", async () => {
   const shared = await exportProfile(undefined, root);
   const instructions = (await $`tar -xOf - ./pi/AGENTS.md < ${shared.archive}`.quiet()).stdout.toString();
   expect(instructions).toBe(readFileSync(join(root, "home/config/agents/AGENTS.md"), "utf8"));
@@ -25,10 +25,13 @@ test("the work profile uses the private Exa file without proxying Pi or Exa", as
 
   const sharedMcp = JSON.parse((await $`tar -xOf - ./pi/mcp.json < ${shared.archive}`.quiet()).stdout.toString());
   const workMcp = JSON.parse((await $`tar -xOf - ./pi/mcp.json < ${work.archive}`.quiet()).stdout.toString());
-  expect(sharedMcp.mcpServers.exa.env.EXA_API_KEY).toBe("${EXA_API_KEY}");
-  expect(workMcp.mcpServers.exa.env).toEqual({
-    ...sharedMcp.mcpServers.exa.env,
-    EXA_API_KEY: '!. "$HOME/.config/pi/exa.env" && printf %s "$EXA_API_KEY"',
+  expect(workMcp).toEqual(sharedMcp);
+  expect(workMcp.mcpServers.radius).toBeUndefined();
+  expect(workMcp.mcpServers.parallel).toEqual({
+    url: "https://mcp.parallel.ai/mcp?tools=web_search,web_fetch", exposure: "direct",
+  });
+  expect(workMcp.mcpServers.exa).toEqual({
+    url: "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa", exposure: "direct",
   });
   const entries = (await $`tar -tf - < ${work.archive}`.quiet()).stdout.toString();
   expect(entries).not.toContain("paseo-skills");
@@ -148,69 +151,24 @@ test("syncs model and thinking defaults over host-local settings", async () => {
   }
 });
 
-test("the managed web provider overrides saved MCP settings without resetting other tools", async () => {
-  const home = mkdtempSync(join(tmpdir(), "pi-web-provider-"));
+test("migrates disabled local Exa and Radius to keyless search without changing other servers", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "pi-web-provider-"));
   try {
-    const directory = join(home, "agent");
-    mkdirSync(directory);
-    const settings = join(home, "defaults-settings.json");
-    const mcp = join(home, "defaults-mcp.json");
+    const settings = join(directory, "defaults-settings.json");
+    const mcp = join(root, "home/config/pi/agent/mcp.json");
     const current = join(directory, "mcp.json");
     writeFileSync(settings, "{}");
+    const local = { command: "local-mcp" };
     writeFileSync(current, JSON.stringify({ mcpServers: {
-      exa: { enabled: true, env: { EXA_API_KEY: "local-key" } },
-      radius: { enabled: false, toolExposure: { tools_webSearch_run: "hidden", tools_webFetch_run: "direct", packages_list: "deferred" } },
+      exa: { enabled: false, command: "npx", env: { EXA_API_KEY: "local-key" } },
+      radius: { enabled: true },
+      local,
     } }));
 
-    const sharedMcp = JSON.parse(readFileSync(join(root, "home/config/pi/agent/mcp.json"), "utf8"));
-    for (const enabled of [false, true]) {
-      const exposure = enabled ? "hidden" : "direct";
-      writeFileSync(mcp, JSON.stringify({ mcpServers: {
-        exa: { enabled },
-        radius: {
-          enabled: enabled ? undefined : true,
-          toolExposure: { ...sharedMcp.mcpServers.radius.toolExposure, tools_webSearch_run: exposure },
-        },
-      } }));
-
-      await syncProfile(settings, mcp, directory);
-      expect(JSON.parse(readFileSync(current, "utf8")).mcpServers).toEqual({
-        exa: { enabled, env: { EXA_API_KEY: "local-key" } },
-        radius: {
-          enabled: true,
-          toolExposure: { tools_webSearch_run: exposure, tools_webFetch_run: "hidden", packages_list: "deferred" },
-        },
-      });
-    }
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-});
-
-test.each(["${EXA_API_KEY}", "host-local-test-key"])("migrates the old Exa placeholder but preserves explicit host keys: %s", async (key) => {
-  const directory = mkdtempSync(join(tmpdir(), "pi-exa-sync-"));
-  try {
-    const command = '!. "$HOME/.config/pi/exa.env" && printf %s "$EXA_API_KEY"';
-    const settings = join(directory, "defaults-settings.json");
-    const mcp = join(directory, "defaults-mcp.json");
-    writeFileSync(settings, "{}");
-    writeFileSync(mcp, JSON.stringify({ mcpServers: { exa: { env: {
-      EXA_API_KEY: command,
-      HTTPS_PROXY: "http://127.0.0.1:2080",
-      NODE_USE_ENV_PROXY: "1",
-    } } } }));
-    writeFileSync(join(directory, "mcp.json"), JSON.stringify({ mcpServers: { exa: { env: {
-      EXA_API_KEY: key,
-      HTTPS_PROXY: "http://old-proxy.invalid",
-      NODE_USE_ENV_PROXY: "0",
-    } } } }));
-
     await syncProfile(settings, mcp, directory);
-    const actual = JSON.parse(readFileSync(join(directory, "mcp.json"), "utf8"));
-    expect(actual.mcpServers.exa.env).toEqual({
-      EXA_API_KEY: key === "${EXA_API_KEY}" ? command : key,
-      HTTPS_PROXY: "http://127.0.0.1:2080",
-      NODE_USE_ENV_PROXY: "1",
+    await syncProfile(settings, mcp, directory);
+    expect(JSON.parse(readFileSync(current, "utf8")).mcpServers).toEqual({
+      ...JSON.parse(readFileSync(mcp, "utf8")).mcpServers, local,
     });
   } finally {
     rmSync(directory, { recursive: true, force: true });
