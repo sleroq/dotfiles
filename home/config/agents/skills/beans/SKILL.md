@@ -1,6 +1,6 @@
 ---
 name: issue-tracking-with-beans
-description: Use when discovered unexpeted bug that needs fixing or asked by the user to create bean/task document
+description: Create or query Beans issues when requested.
 ---
 
 # Issue Tracking With Beans
@@ -9,8 +9,7 @@ Beans is the persistent issue-tracking system for agent work. Use it to keep age
 
 ## When to Use Beans
 
-- When asked by the user
-- To track major future work that can't be done right now. For example discovered bug that requires a refactor
+Create issues only on request. For major work discovered along the way, ask before filing.
 
 ## Creating a Bean
 

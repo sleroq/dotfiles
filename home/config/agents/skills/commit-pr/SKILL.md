@@ -1,6 +1,6 @@
 ---
 name: commit-pr
-description: "Write, review, or improve Git commit messages and GitHub PR descriptions. Use when the user asks for a commit message or a PR description."
+description: Write or review Git commit messages and GitHub PR descriptions.
 ---
 
 # Commit and PR Descriptions

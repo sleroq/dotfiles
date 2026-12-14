@@ -1,6 +1,6 @@
 ---
 name: ascii-diagrams
-description: Use when the user asks for ASCII diagrams, timeline diagrams, flow diagrams, schedule explanations, stack traces, flamegraphs, or a single user-friendly ASCII output with Apple/Uber-like clean styling.
+description: Draw terminal-safe ASCII diagrams, timelines, plots or flamegraphs.
 ---
 
 # ASCII Diagrams
@@ -24,7 +24,7 @@ If two shapes fit, pick the smaller one. When in doubt, prefer the simplest shap
 
 ## Style
 
-Aim for clean, premium, Apple/Uber-like text styling:
+Fence diagrams with `text` and aim for at most 76 columns. Use real identifiers and short labels without repeating the diagram in prose.
 
 - minimal visual noise
 - generous spacing

@@ -1,6 +1,6 @@
 ---
 name: svelte5-best-practices
-description: "Use for non-obvious Svelte 5 reactivity, prop ownership, effect lifecycle, SSR, snippets, keyed lists, attachments, or experimental async-Svelte pitfalls."
+description: Handle tricky Svelte 5 reactivity, lifecycle, ownership, SSR and async behavior.
 license: MIT
 metadata:
   author: ejirocodes

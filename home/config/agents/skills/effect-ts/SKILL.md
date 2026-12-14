@@ -1,6 +1,6 @@
 ---
 name: effect-ts
-description: "Portable Effect v4 guidance for services, layers, schemas, HTTP, runtime boundaries, concurrency, configuration, and testing."
+description: Build, debug or test Effect v4 code.
 ---
 
 # Effect TS

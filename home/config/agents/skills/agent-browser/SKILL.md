@@ -1,6 +1,6 @@
 ---
 name: agent-browser
-description: Use agent-browser for browser automation, navigating websites, interacting with forms, taking screenshots, extracting data, testing web apps, exploratory QA, or automating Electron apps.
+description: Automate browser or Electron interactions, screenshots, data extraction and QA.
 ---
 
 # agent-browser

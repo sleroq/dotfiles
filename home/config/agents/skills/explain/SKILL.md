@@ -1,9 +1,9 @@
 ---
 name: explain
-description: "Explain code, changes, architecture, or technical concepts when the user asks for an explanation. Choose the clearest medium: concise prose, code-shape sketches, diffs, call/component/file trees, Mermaid, or a focused HTML artifact. For terminal-safe ASCII diagrams (flows, timelines, flamegraphs, XY plots, layouts), use the ascii-diagrams skill."
+description: Explain code or architecture with concrete examples or visualizations.
 ---
 
-Explain the current topic of conversation. Skip the preamble and keep prose brief. Use a visual only when it makes the key point clearer. Pick the smallest view that does so.
+Explain the current topic of conversation. Skip the preamble and keep prose brief. Use a visual only when it makes the key point clearer. Pick the smallest view that does so. Prefer Markdown tables for parallel facts. Use real identifiers and short labels; don't repeat diagrams in prose.
 
 Always put code-shaped content in fenced code blocks. This includes source code, pseudocode, diffs, commands, configuration, logs, call or component trees, file trees, and diagram syntax. Do not present these as plain prose or indented text. Use the most specific fence language available (`ts`, `tsx`, `diff`, `bash`, `json`, `mermaid`); use `text` when no language fits. Keep the explanation outside the block short, and place it immediately before or after the block it explains.
 
@@ -45,7 +45,7 @@ src/
 └── transport/      # sends API requests
 ```
 
-- Show component interaction, control flow, or data flow. When a rendered target is available and warranted, use Mermaid:
+- Show component interaction, control flow, or data flow. For rendered diagrams, use Mermaid flowcharts, sequence, state, timeline, gantt or gitGraph. Prefer top-down layouts for wide flows:
 
 ```mermaid
 sequenceDiagram

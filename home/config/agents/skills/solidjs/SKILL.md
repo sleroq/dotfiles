@@ -1,6 +1,6 @@
 ---
 name: solidjs
-description: "Solid 2 patterns and reactivity gotchas. Use when authoring or refactoring .tsx/.jsx in a Solid app, designing stores/contexts, syncing server state, or debugging stale reads, async reactivity, and unnecessary work."
+description: Develop Solid 2 components or debug stores, async state and reactivity.
 compatibility: opencode
 ---
 

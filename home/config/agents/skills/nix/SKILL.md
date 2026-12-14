@@ -1,6 +1,6 @@
 ---
 name: nix
-description: Use for any Nix implementation, review, refactor, debugging, or configuration work.
+description: Edit or review Nix code and flake inputs.
 ---
 
 # Nix Work

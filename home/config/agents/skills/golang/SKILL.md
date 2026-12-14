@@ -1,6 +1,6 @@
 ---
 name: golang
-description: "Use for any Go/Golang implementation, review, refactor, debugging, or testing work. After completing the work, verify it with gopls, golangci-lint, and deadcode."
+description: Implement, review or refactor Go code; verify changes to Go files.
 ---
 
 # Go Work

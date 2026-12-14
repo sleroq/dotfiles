@@ -1,6 +1,6 @@
 ---
 name: codebase-audit
-description: Assess a codebase for dead or stale code, unnecessary complexity, unused flexibility, duplicated ownership, speculative edge handling, and cleanup decisions. Use for codebase health reviews, simplification assessments, and pre-cleanup audits. Produces evidence-backed findings without editing by default.
+description: Audit a codebase for dead code, duplication and unnecessary complexity.
 ---
 
 # Codebase audit

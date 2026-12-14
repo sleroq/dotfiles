@@ -1,6 +1,6 @@
 ---
 name: designing-typescript-domains
-description: "Designs readable TypeScript domain APIs using modules, branded values, object factories, and classes only when instance semantics are useful. Use when creating or refactoring helpers, utility classes, domain objects, service objects, shared contexts, or code with excessive standalone-function styling."
+description: Design or refactor TypeScript domain models, service boundaries and shared APIs.
 ---
 
 # Designing TypeScript Domains

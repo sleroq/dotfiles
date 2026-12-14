@@ -1,6 +1,6 @@
 ---
 name: interface-design
-description: "Design and review web interfaces for visual polish, typography, semantic color tokens, animation, accessibility, layout, and clear UI copy. Use when building or refining UI components, forms, themes, or interaction states."
+description: Design or review web UI layout, styling, interactions, accessibility and copy.
 ---
 
 # Interface Cheat Sheet
