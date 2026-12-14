@@ -198,6 +198,9 @@
     KERNEL=="hidraw*", ATTRS{idVendor}=="8089", ATTRS{idProduct}=="0005", ATTRS{serial}=="00CDAB10239BBC788B39E339E300", MODE="0660", GROUP="users", TAG+="uaccess", TAG+="udev-acl"
 
     ATTRS{idVendor}=="4653", ATTRS{idProduct}=="0001", ENV{ID_INPUT_JOYSTICK}=""
+
+    # The Anne Pro 2 C18 (QMK) System Control interface is not a joystick.
+    SUBSYSTEM=="input", ATTRS{idVendor}=="ac20", ATTRS{idProduct}=="8009", ENV{ID_INPUT_JOYSTICK}=""
   '';
 
   # Allow plugdev access to ANNE PRO 2
