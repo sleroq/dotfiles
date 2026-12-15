@@ -64,10 +64,10 @@ in
       stateDirectory = "broadcast-box";
       backup.enable = false;
       package = pkgs.broadcast-box.override {
-        version = "moq-player-2026-12-15";
+        version = "moq-player-2026-12-15-369094f";
         owner = "sleroq";
-        rev = "60d60336edbec4ae8aab6e372d7f4fbe5dfea4b0"; # feat/moq-player
-        hash = "sha256-bPG4Qu6U/jRvhSGtMkR2AP7/6cFmdD4GvvpQI8Cdf3c=";
+        rev = "369094f39822dd97ec767a4b71fe5d43c98c8cda"; # main
+        hash = "sha256-Lj2lJ3BYnP3/3XXIwJwshSIMcmHegvup6sj6LQ5HABY=";
         vendorHash = "sha256-0LyylgNtAD/HT/ojhyI2eo5e8G4+4BU1jO4zXkohAIs=";
         frontendNpmDepsHash = "sha256-19J1YiJ6etpx3X+e35YUtWjEhOBVfCgYRSflNIQmHUA=";
       };
