@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -40,6 +41,23 @@ type Run struct {
 type Store struct{ Directory string }
 
 var errFileTooLarge = errors.New("file exceeds 64 MiB read limit")
+
+// Lock the stable job directory, not result.json, which Save replaces by rename.
+func (s Store) lockJob(name string, flags int) (*os.File, error) {
+	dir := filepath.Join(s.Directory, name)
+	if err := os.MkdirAll(dir, 0750); err != nil {
+		return nil, err
+	}
+	lock, err := os.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|flags); err != nil {
+		_ = lock.Close()
+		return nil, err
+	}
+	return lock, nil
+}
 
 func (s Store) Create(job Job) (Run, error) {
 	run := Run{
@@ -224,11 +242,33 @@ func (s Store) Prune(before time.Time) error {
 		return err
 	}
 	for _, run := range runs {
-		if run.Status != "running" && !run.FinishedAt.IsZero() && run.FinishedAt.Before(before) {
-			if err := os.RemoveAll(filepath.Join(s.Directory, run.Job, run.ID)); err != nil {
+		if run.expired(before) {
+			if err := s.pruneRun(run.Job, run.ID, before); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+func (r Run) expired(before time.Time) bool {
+	return r.Status != "running" && !r.FinishedAt.IsZero() && r.FinishedAt.Before(before)
+}
+
+func (s Store) pruneRun(job, id string, before time.Time) error {
+	lock, err := s.lockJob(job, syscall.LOCK_NB)
+	if errors.Is(err, syscall.EWOULDBLOCK) {
+		return nil // Leave busy jobs for the next daily pass.
+	}
+	if err != nil {
+		return err
+	}
+	defer func() { _ = lock.Close() }()
+
+	// A publication retry may have finished since List took its snapshot.
+	run, err := s.Get(job, id)
+	if err != nil || !run.expired(before) {
+		return err
+	}
+	return os.RemoveAll(filepath.Join(s.Directory, job, id))
 }

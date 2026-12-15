@@ -162,7 +162,7 @@ let
     Group = "job-viewer";
     UMask = "0027";
     LoadCredential = lib.mapAttrsToList (key: value: "${key}:${value}") (credentials job);
-    ExecStart = "${pkgs.util-linux}/bin/flock /run/lock/agent-job-${name}.lock ${cfg.package}/bin/agent-jobs ${command} ${
+    ExecStart = "${cfg.package}/bin/agent-jobs ${command} ${
       lib.optionalString (command == "run" && cfg.pi != null) "-pi ${cfg.pi}/bin/pi"
     } -config ${jobConfig name job} -state ${cfg.stateDirectory} -metrics ${metrics}";
     TimeoutStartSec = 2 * job.timeoutSeconds + 600;

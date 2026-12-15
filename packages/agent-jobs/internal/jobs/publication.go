@@ -46,6 +46,13 @@ func RetryPublication(ctx context.Context, job Job, store Store, id string) (res
 	if err := job.Check(); err != nil {
 		return err
 	}
+
+	lock, err := store.lockJob(job.Name, 0)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = lock.Close() }()
+
 	run, err := store.Get(job.Name, id)
 	if err != nil {
 		return err

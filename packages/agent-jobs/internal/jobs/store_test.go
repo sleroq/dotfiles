@@ -59,6 +59,39 @@ func TestStoreConfinesArtifactsAndRetainsRuns(t *testing.T) {
 	}
 }
 
+func TestPruneSkipsLockedJobAndRechecksRetriedRun(t *testing.T) {
+	store := Store{Directory: t.TempDir()}
+	run, err := store.Create(Job{Name: "retry"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := time.Now().Add(-24 * time.Hour)
+	run.Status, run.FinishedAt = "failed", before.Add(-time.Hour)
+	if err := store.Save(run); err != nil {
+		t.Fatal(err)
+	}
+	lock, err := store.lockJob(run.Job, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Prune(before); err != nil {
+		t.Fatal(err)
+	}
+	run.Status, run.FinishedAt = "success", time.Now()
+	if err := store.Save(run); err != nil {
+		t.Fatalf("pruned a locked run: %v", err)
+	}
+	if err := lock.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.pruneRun(run.Job, run.ID, before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Get(run.Job, run.ID); err != nil {
+		t.Fatalf("pruned a recently retried run: %v", err)
+	}
+}
+
 func TestJobRejectsUnsafePublicationScope(t *testing.T) {
 	job := Job{
 		Name: "helium", Repository: "sleroq/dotfiles", Branch: "automation/helium",

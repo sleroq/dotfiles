@@ -94,6 +94,13 @@ func RunJob(ctx context.Context, job Job, store Store, pi string) (resultErr err
 	if err := job.Check(); err != nil {
 		return err
 	}
+
+	lock, err := store.lockJob(job.Name, 0)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = lock.Close() }()
+
 	run, err := store.Create(job)
 	if err != nil {
 		return err
@@ -112,6 +119,7 @@ func RunJob(ctx context.Context, job Job, store Store, pi string) (resultErr err
 		}
 		resultErr = errors.Join(resultErr, store.Save(run))
 	}()
+
 	ctx, cancel := context.WithTimeout(ctx, job.Timeout())
 	defer cancel()
 	execution := jobRun{job: job, store: store, run: &run, directory: filepath.Join(store.Directory, run.Job, run.ID)}
