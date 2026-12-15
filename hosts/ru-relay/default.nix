@@ -8,7 +8,7 @@
 
 let
   mainRelayPort = 443;
-  divRelayPort = 2081;
+  divRelayPort = 1443;
   backendAddress = secrets.cumserverAddress;
   warsawAddress = secrets.warsawAddress;
   warsawBackendPort = 2082;
