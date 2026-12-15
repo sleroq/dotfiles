@@ -6,6 +6,13 @@
 }:
 let
   cfg = config.cumserver.monitoring;
+  cumcraftStatus = pkgs.buildGoModule {
+    pname = "cumcraft-status";
+    version = "1";
+    src = ./cumcraft-status;
+    vendorHash = null;
+    meta.mainProgram = "cumcraft-status";
+  };
   # Drop this override once nixpkgs includes the Infinity security fix.
   infinityPlugin =
     let
@@ -111,6 +118,30 @@ in
         message = "Caddy has to be enabled for Grafana to work";
       }
     ];
+
+    users.groups.cumcraft-status = { };
+    users.users.cumcraft-status = {
+      isSystemUser = true;
+      group = "cumcraft-status";
+    };
+    systemd.services.cumcraft-status = {
+      description = "Publish the public Cumcraft status snapshot";
+      after = [ "prometheus.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        User = "cumcraft-status";
+        StateDirectory = "cumcraft-status";
+        WorkingDirectory = "/var/lib/cumcraft-status";
+        ExecStart = lib.getExe cumcraftStatus;
+      };
+    };
+    systemd.timers.cumcraft-status = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "minutely";
+        AccuracySec = "1s";
+      };
+    };
 
     systemd.tmpfiles.rules = [
       "d ${config.services.grafana.dataDir} 0700 grafana grafana -"

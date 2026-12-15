@@ -385,11 +385,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797129963,
-        "narHash": "sha256-4EhCRqTWvXuv2nP0rTv6WmkYjYliucmNEg+/+Ri6Lh0=",
+        "lastModified": 1797354271,
+        "narHash": "sha256-cN3JlQ2B6myxEAL5jtQGA1FvLxRIYqf/dLLDmBd2kKI=",
         "owner": "Teto-Industries",
         "repo": "cumcraft",
-        "rev": "e8ee47ab226eef718c414d58b606001469f24d54",
+        "rev": "a6f4aefe19fb6bd527afe932dd8db677063f55d5",
         "type": "github"
       },
       "original": {

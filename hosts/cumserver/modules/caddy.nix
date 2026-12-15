@@ -53,6 +53,13 @@ in
             # Shortcut for fauna pic to avoid /u/
             redir /fauna /u/fauna-final.png 308
 
+            handle /_cumcraft-origin/status/data.json {
+              root * /var/lib/cumcraft-status
+              rewrite * /data.json
+              header Cache-Control "no-cache"
+              file_server
+            }
+
             handle_path /_cumcraft-origin/* {
               reverse_proxy 127.0.0.1:8101
             }
