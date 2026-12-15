@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process"
+import { existsSync } from "node:fs"
 import { promisify } from "node:util"
 
 import { Plugin } from "@opencode/plugin"
@@ -8,10 +9,14 @@ type ShellEnvironment = Record<string, string | undefined>
 const execFileAsync = promisify(execFile)
 
 async function applyDirenv(cwd: string, env: ShellEnvironment) {
+  // Let OpenCode report an invalid working directory as a shell tool error.
+  if (!existsSync(cwd)) return
+
   const { stdout } = await execFileAsync("direnv", ["export", "json"], {
     cwd,
     env,
   })
+  if (!stdout.trim()) return
 
   let diff: unknown
   try {
