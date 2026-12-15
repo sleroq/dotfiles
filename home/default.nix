@@ -33,7 +33,6 @@
       opts = {
         inherit realConfigs flakeRoot;
       };
-      enableSshAuthSocket = true;
     };
   };
 
