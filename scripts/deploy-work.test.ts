@@ -64,6 +64,17 @@ test("syncs Pi to an arbitrary SSH host without a checkout or service operations
       expect(event.args.at(-2)).toBe("oleg@arch-example");
     }
     const pi = events.find(event => event.phase === "pi")!;
+    const remote = pi.args.at(-1)!;
+    expect(events[0]!.args.at(-1)).toContain("test -x /usr/bin/pi");
+    const home = join(directory, "home");
+    const localPi = join(home, ".local/bin/pi");
+    mkdirSync(join(home, ".local/bin"), { recursive: true });
+    writeFileSync(localPi, "existing runtime", { mode: 0o700 });
+    const missingPi = remote.replaceAll("/usr/bin/pi", '"$HOME/missing-pi"');
+    const failed = await $`sh -c ${missingPi} < /dev/null`.env({ ...process.env, HOME: home }).quiet().nothrow();
+    expect(failed.exitCode).not.toBe(0);
+    expect(failed.stderr.toString()).toContain("Missing executable");
+    expect(readFileSync(localPi, "utf8")).toBe("existing runtime");
     expect(pi.proxy).toBeUndefined();
     expect(pi.args.at(-1)).toEndWith("'apply' 'true'");
     expect(pi.files).toContain("./modules/pi-profile/install-profile.ts");

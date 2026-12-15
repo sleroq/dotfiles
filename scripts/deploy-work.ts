@@ -8,7 +8,7 @@ const root = resolve(import.meta.dir, "..");
 async function requireArchHost(target: string) {
   const command = remoteEnvironment
     + 'test -f /etc/arch-release || { echo "deploy-work requires an Arch host; use Nix to configure NixOS hosts." >&2; exit 1; }; '
-    + 'command -v bun >/dev/null && command -v pi >/dev/null && command -v tar >/dev/null';
+    + 'command -v bun >/dev/null && test -x /usr/bin/pi && command -v tar >/dev/null';
   await $`ssh -n ${target} ${command}`;
 }
 

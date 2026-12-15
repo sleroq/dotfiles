@@ -137,7 +137,8 @@ export async function deployHost(host: string, bundle: ProfileBundle, options: D
   const workRuntime = profile !== "work" ? "" : options.check
     ? `zsh -lic 'test "$(readlink -f "$(command -v pi)")" = "$(readlink -f /usr/bin/pi)"' || exit 1; `
     : 'mkdir -p "$HOME/.local/bin" || exit; ln -sfn /usr/bin/pi "$HOME/.local/bin/pi" || exit; ';
-  const remote = remoteEnvironment + release + prepare + workRuntime + 'exec bun "$release/modules/pi-profile/install-profile.ts" ' + args.map(quote).join(" ");
+  const requireRuntime = profile === "work" ? 'test -x /usr/bin/pi || { echo "Missing executable /usr/bin/pi" >&2; exit 1; }; ' : "";
+  const remote = remoteEnvironment + requireRuntime + release + prepare + workRuntime + 'exec bun "$release/modules/pi-profile/install-profile.ts" ' + args.map(quote).join(" ");
   const result = options.check
     ? await $`ssh -n ${target} ${remote}`.nothrow()
     : await $`ssh ${target} ${remote} < ${bundle.archive}`.nothrow();
