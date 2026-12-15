@@ -106,11 +106,8 @@
     music-link.url = "github:sleroq/music-link";
     # music-link.url = "path:/Users/sleroq/develop/music-link";
 
-    # Intentionally pin the module: later versions are incompatible with the running legacy binary.
-    # The host overrides its package with that binary.
-    # Future bot-split deployment (requires the new SIEVE_* credentials):
-    # sieve.url = "git+ssh://git@github.com/sleroq/sieve";
-    sieve.url = "git+ssh://git@github.com/sleroq/sieve?rev=7696c1bdc3c4f2e43b93a801d0b7012c3398be7e";
+    # Keep the flake.lock pin until the legacy binary is replaced and new SIEVE_* credentials are available.
+    sieve.url = "git+ssh://git@github.com/sleroq/sieve";
 
     bayan.url = "github:sleroq/bayan";
 
