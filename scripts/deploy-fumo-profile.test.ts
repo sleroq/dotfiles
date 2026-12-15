@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { $ } from "bun";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { exportProfile } from "./deploy-pi-profile";
@@ -61,6 +61,16 @@ test("exports the published Fumo package without a source checkout or duplicate 
   for (const excluded of ["pi/extensions/fumo/", "auth.json", "gateway.json", "node_modules"]) {
     expect(entries).not.toContain(excluded);
   }
+});
+
+test("changing only the executable bit changes the profile digest", async () => {
+  const { repository } = await fixture();
+  const source = join(repository, "home/config/pi/agent/extensions/other.ts");
+  chmodSync(source, 0o600);
+  const first = await exportProfile(undefined, repository);
+  chmodSync(source, 0o700);
+  const second = await exportProfile(undefined, repository);
+  expect(second.metadata.contentDigest).not.toBe(first.metadata.contentDigest);
 });
 
 test("published package version participates in the profile digest", async () => {

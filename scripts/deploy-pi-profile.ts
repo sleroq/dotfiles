@@ -91,8 +91,8 @@ export async function exportProfile(ref?: string, directory = root, host?: strin
   const missing = required.filter(name => !files.has(name));
   if (missing.length) throw new Error(`Profile source lacks required files: ${missing.join(", ")}`);
   const digest = createHash("sha256");
-  for (const [name, { data }] of [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
-    digest.update(`${name}\0${data.length}\0`);
+  for (const [name, { data, mode }] of [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
+    digest.update(`${name}\0${mode}\0${data.length}\0`);
     digest.update(data);
   }
   const metadata = {
