@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-helium
+  group: package-updates-main
   cancel-in-progress: false
 
 jobs:
