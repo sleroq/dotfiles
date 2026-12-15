@@ -26,6 +26,20 @@
 
   services.slusha = {
     enable = true;
+    # The bun-pi-durable flake still pins the cache from before the search dependency change.
+    package =
+      let
+        system = pkgs.stdenv.hostPlatform.system;
+        upstream = inputs.slusha.packages.${system}.default;
+      in
+      (import "${inputs.slusha}/nix/package.nix" {
+        pkgs = inputs.slusha.inputs.nixpkgs.legacyPackages.${system};
+        source = upstream.src;
+        bun = lib.findFirst (
+          p: lib.getName p == "bun"
+        ) (throw "Missing Slusha Bun") upstream.nativeBuildInputs;
+        cacheHash = "sha256-1Z6OrWYQfg2yBoaVYB/9B4ouHnRdoVxdheOc3vCK88o=";
+      }).app;
     environmentFile = config.age.secrets.slushaEnv.path;
   };
   systemd.tmpfiles.rules = [
