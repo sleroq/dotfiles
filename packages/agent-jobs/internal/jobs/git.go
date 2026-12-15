@@ -256,6 +256,22 @@ func (g hostGit) publish(ctx context.Context, job Job, checkout, base, defaultBr
 	return pr, publication, err
 }
 
+func (g hostGit) remoteMatches(ctx context.Context, checkout, ref, tree, base string) (bool, error) {
+	if _, err := g.run(ctx, checkout, "fetch", "--no-tags", "origin", ref); err != nil {
+		return false, err
+	}
+	remoteTree, err := g.run(ctx, checkout, "rev-parse", "FETCH_HEAD^{tree}")
+	if err != nil || remoteTree != tree {
+		return false, err
+	}
+	// A conflict resolution can preserve the PR tree but change its ancestry.
+	_, err = g.run(ctx, checkout, "merge-base", "--is-ancestor", base, "FETCH_HEAD")
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.ExitCode() == 1 {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 func (g hostGit) publishOnce(ctx context.Context, job Job, checkout, base, defaultBranch, body string, api githubClient, run Run) (prURL, publication string, resultErr error) {
 	expected := run.ExpectedBranch
 	if expected == nil && run.ExistingPR && run.StartCommit != "" {
@@ -299,14 +315,11 @@ func (g hostGit) publishOnce(ctx context.Context, job Job, checkout, base, defau
 		return "", "", err
 	}
 	if remote != "" {
-		if _, err := g.run(ctx, checkout, "fetch", "--no-tags", "origin", ref); err != nil {
-			return "", "", err
-		}
-		remoteTree, err := g.run(ctx, checkout, "rev-parse", "FETCH_HEAD^{tree}")
+		matches, err := g.remoteMatches(ctx, checkout, ref, tree, base)
 		if err != nil {
 			return "", "", err
 		}
-		if remoteTree == tree {
+		if matches {
 			pr, err := api.pullRequest(ctx, job, token, defaultBranch, body)
 			return pr, "unchanged", err
 		}

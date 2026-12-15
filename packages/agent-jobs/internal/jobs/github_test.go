@@ -263,6 +263,21 @@ func TestPublishUsesStableBranchAndRevokesToken(t *testing.T) {
 	if err != nil || publication != "published" {
 		t.Fatalf("publish over unchanged old branch: %q: %v", publication, err)
 	}
+
+	// The PR and the new base changed the same file. Resolve by keeping
+	// the staged PR contents, so only the parent of the proposal changes.
+	tip, err := g.remoteBranch(ctx, checkout, job.Branch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, publication, err = g.publish(ctx, job, checkout, first, branch, body, api, Run{ExistingPR: true, StartCommit: tip})
+	if err != nil || publication != "published" {
+		t.Fatalf("rebase with unchanged tree: %q: %v", publication, err)
+	}
+	parent, err := g.run(ctx, bare, "rev-parse", "refs/heads/automation/test^")
+	if err != nil || parent != first {
+		t.Fatalf("rebased parent %q, want %q: %v", parent, first, err)
+	}
 }
 
 func TestPullRequestDoesNotRequestReviewFromAuthor(t *testing.T) {
