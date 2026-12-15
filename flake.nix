@@ -66,7 +66,6 @@
     # HM-related inputs used by home modules
     nix-gaming.url = "github:fufexan/nix-gaming";
 
-    emacs-overlay.url = "github:nix-community/emacs-overlay";
     rust-overlay.url = "github:oxalica/rust-overlay";
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -404,7 +403,6 @@
               ])
               (nixpkgs.lib.optionals (tag != "macos") [
                 inputs.agenix.nixosModules.default
-                ./modules/neovim.nix
               ])
             ];
 

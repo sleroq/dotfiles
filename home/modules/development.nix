@@ -47,13 +47,6 @@ in
     };
   };
 
-  # TODO: Make conditional
-  imports = [
-    # ../modules/programs/gitui.nix
-
-    # ../modules/programs/zellij.nix
-  ];
-
   config = mkIf cfg.enable {
     home.file.".golangci.yml".source =
       config.lib.file.mkOutOfStoreSymlink "${opts.realConfigs}/golangci.yml";
