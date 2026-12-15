@@ -27,6 +27,7 @@
     ./modules/element-call.nix
     ./modules/remnawave.nix
     ./modules/remnawave-relays.nix
+    ./modules/warp-egress.nix
     ./modules/traggo.nix
     ./modules/koito.nix
     ./modules/frp.nix

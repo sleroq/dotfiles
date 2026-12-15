@@ -15,9 +15,8 @@
       allowPorts = [
         { single = 12085; }
         { single = 12086; }
-        { single = 12087; }
       ];
-      maxPortsPerClient = 3;
+      maxPortsPerClient = 2;
       auth = {
         method = "token";
         additionalScopes = [

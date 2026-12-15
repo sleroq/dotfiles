@@ -36,9 +36,10 @@ or a fragmentation sidecar require approval.
 
 ## REALITY minimum client version
 
-All five REALITY inbounds explicitly use `minClientVer: "1.8.1"`: Sofia's
-`DIV_VLESS_REALITY`, Frankfurt's `VLESS_REALITY_CUMSERVER`, and Warsaw's three
-inbounds. Frankfurt's public VLESS host remains disabled.
+All six REALITY inbounds explicitly use `minClientVer: "1.8.1"`: Sofia's
+`DIV_VLESS_REALITY`, Frankfurt's `VLESS_REALITY_CUMSERVER` and
+`VLESS_REALITY_CUMSERVER_WARP`, and Warsaw's three inbounds. Frankfurt's
+non-WARP VLESS host remains disabled.
 
 Xray 26.7.28 defaults an omitted minimum to `26.3.27`, rejecting Mihomo's older
 advertised REALITY version. The explicit minimum deliberately relaxes that

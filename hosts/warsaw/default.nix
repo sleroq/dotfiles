@@ -78,7 +78,6 @@ in
   imports = [
     ../relay-common.nix
     ./reverse-tunnel.nix
-    ./warp-egress.nix
     ./disk-config.nix
   ];
 
@@ -93,7 +92,6 @@ in
       ];
       allowedUDPPorts = [
         8443 # Direct Remnawave Hysteria2
-        8444 # Hysteria2 with WARP egress
       ];
       extraInputRules = ''
         ip saddr ${secrets.cumserverAddress} tcp dport { 2080, 62052, 9100 } accept

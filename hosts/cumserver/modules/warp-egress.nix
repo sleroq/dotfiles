@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 
 let
   hostAddress = "10.201.40.1";
@@ -7,14 +7,21 @@ let
   warpInterface = "CloudflareWARP";
 in
 {
-  # Only the container's underlay uses Warsaw's public interface.
-  boot.kernel.sysctl."net.ipv4.ip_forward" = lib.mkForce 1;
   networking = {
-    firewall.filterForward = true;
+    firewall = {
+      allowedUDPPorts = [ 9444 ]; # WARP Hysteria2, separate from direct 9443
+      # Only the RU relay may reach the WARP REALITY inbound.
+      extraCommands = ''
+        iptables -I nixos-fw -s ${config.cumserver.remnawaveRelays.allowedSource} -p tcp --dport 4443 -j nixos-fw-accept
+      '';
+      extraStopCommands = ''
+        iptables -D nixos-fw -s ${config.cumserver.remnawaveRelays.allowedSource} -p tcp --dport 4443 -j nixos-fw-accept 2>/dev/null || true
+      '';
+    };
     nat = {
       enable = true;
       externalInterface = "ens3";
-      internalInterfaces = [ "ve-warp-egress" ];
+      internalIPs = [ "${localAddress}/32" ];
     };
   };
 
@@ -42,6 +49,7 @@ in
           '';
         };
 
+        services.journald.settings.Journal.SystemMaxUse = "100M";
         services.cloudflare-warp = {
           enable = true;
           openFirewall = false;
