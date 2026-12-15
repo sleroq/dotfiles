@@ -157,7 +157,7 @@
       static_configs = [
         { targets = [ "127.0.0.1:${toString config.services.starflake.metrics.port}" ]; }
         {
-          targets = [ "div.capybara-menkent.ts.net:9599" ];
+          targets = [ "div.tail104b6.ts.net:9599" ];
           labels.instance = "div";
         }
         {

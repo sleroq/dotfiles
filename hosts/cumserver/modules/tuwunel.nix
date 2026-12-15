@@ -33,7 +33,7 @@ in
 
     backend = lib.mkOption {
       type = lib.types.str;
-      default = "div:8008";
+      default = "div.tail104b6.ts.net:8008";
       description = "Tuwunel backend reachable over Tailscale";
     };
 

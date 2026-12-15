@@ -6,8 +6,12 @@
   pkgs,
   ...
 }:
+let
+  divAddress = (import ../../shared/secrets/tailnet.nix).div;
+in
 {
   imports = [
+    ../../modules/tailnet-server.nix
     (modulesPath + "/profiles/qemu-guest.nix")
     ./agent-jobs.nix
     ./disk-config.nix
@@ -189,7 +193,7 @@
   };
 
   virtualisation = {
-    containers.registries.insecure = [ "div.capybara-menkent.ts.net:5000" ];
+    containers.registries.insecure = [ "div.tail104b6.ts.net:5000" ];
     podman = {
       enable = true;
       dockerCompat = false;
@@ -200,7 +204,7 @@
     oci-containers.containers.prometheus-podman-exporter = {
       image = "quay.io/navidys/prometheus-podman-exporter:v2.0.0";
       autoStart = true;
-      ports = [ "0.0.0.0:9882:9882" ];
+      ports = [ "${divAddress}:9882:9882" ];
       volumes = [
         "/run/podman/podman.sock:/run/podman/podman.sock:ro"
       ];
@@ -213,6 +217,16 @@
       ];
       cmd = [ "--collector.enable-all" ];
     };
+  };
+
+  systemd.services.podman-prometheus-podman-exporter = {
+    wants = [ "tailscaled.service" ];
+    after = [ "tailscaled.service" ];
+    # tailscaled can start before its IPv4 address is assigned. Retry until it's ready.
+    preStart = ''
+      ${pkgs.iproute2}/bin/ip -4 -o addr show dev tailscale0 to ${divAddress}/32 | ${pkgs.gnugrep}/bin/grep -q .
+    '';
+    serviceConfig.RestartSec = "10s";
   };
 
   services.dockerRegistry = {

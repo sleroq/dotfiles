@@ -31,6 +31,5 @@ closures on `ru-relay`/`warsaw`.
 ## Access
 
 `div`, `interplanetary`, `portable`, and `slekek` require Tailscale. On connection failure,
-check it is running; if stopped, ask the user. Select `a9d4` for `div`, `6678` for
-`desktop`/`portable`/`slekek`. Switching is allowed, but coordinate with other deployment
-sessions: the laptop's selected network is shared.
+check it is running; if stopped, ask the user. All four use the sleroq tailnet
+(`6678` on portable). Connect to `div` directly, not through `cumserver`.

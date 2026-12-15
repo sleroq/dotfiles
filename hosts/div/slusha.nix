@@ -109,7 +109,7 @@
     after = [ "slusha-link-reader-network.service" ];
   };
   virtualisation.oci-containers.containers.slusha-link-reader = {
-    image = "div.capybara-menkent.ts.net:5000/slusha:link-reader";
+    image = "div.tail104b6.ts.net:5000/slusha:link-reader";
     autoStart = true;
     pull = "newer";
     cmd = [

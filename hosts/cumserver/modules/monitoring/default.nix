@@ -150,17 +150,17 @@ in
                 uid = "AgentJobsHistory";
                 type = "yesoreyeram-infinity-datasource";
                 access = "proxy";
-                url = "http://div.capybara-menkent.ts.net:8790";
+                url = "http://div.tail104b6.ts.net:8790";
                 jsonData = {
-                  url = "http://div.capybara-menkent.ts.net:8790";
-                  allowedHosts = [ "http://div.capybara-menkent.ts.net:8790" ];
+                  url = "http://div.tail104b6.ts.net:8790";
+                  allowedHosts = [ "http://div.tail104b6.ts.net:8790" ];
                 };
               }
               {
                 name = "Loki";
                 type = "loki";
                 uid = "Loki1";
-                url = "http://localhost:${toString config.services.loki.configuration.server.http_listen_port}";
+                url = "http://127.0.0.1:${toString config.services.loki.configuration.server.http_listen_port}";
                 jsonData.manageAlerts = false;
               }
               {
@@ -308,6 +308,7 @@ in
         exporters = {
           node = {
             enable = true;
+            listenAddress = "127.0.0.1";
             enabledCollectors = [
               "systemd"
               "processes"
@@ -319,7 +320,14 @@ in
         enable = true;
         configuration = {
           server = {
+            http_listen_address = "127.0.0.1";
             http_listen_port = 3100;
+            grpc_listen_address = "127.0.0.1";
+          };
+          common = {
+            instance_addr = "127.0.0.1";
+            ring.kvstore.store = "inmemory";
+            replication_factor = 1;
           };
           auth_enabled = false;
 
@@ -537,7 +545,7 @@ in
       // Send logs to Loki
       loki.write "loki" {
         endpoint {
-          url = "http://localhost:${toString config.services.loki.configuration.server.http_listen_port}/loki/api/v1/push"
+          url = "http://127.0.0.1:${toString config.services.loki.configuration.server.http_listen_port}/loki/api/v1/push"
         }
       }
     '';

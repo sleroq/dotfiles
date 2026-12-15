@@ -68,7 +68,7 @@ in
 
       services.restic.backups.minecraft = {
         user = "minecraft";
-        repository = "rest:http://div.capybara-menkent.ts.net:8040/minecraft/";
+        repository = "rest:http://div.tail104b6.ts.net:8040/minecraft/";
         passwordFile = config.age.secrets.resticMinecraftPassword.path;
         environmentFile = config.age.secrets.resticMinecraftRestEnv.path;
         initialize = true;

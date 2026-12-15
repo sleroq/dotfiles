@@ -9,6 +9,7 @@
 }:
 {
   imports = [
+    ../../modules/tailnet-server.nix
     (modulesPath + "/installer/scan/not-detected.nix")
     (modulesPath + "/profiles/qemu-guest.nix")
     ./disk-config.nix
@@ -95,7 +96,7 @@
 
   cumserver.tuwunel = {
     enable = true;
-    backend = "div:8008";
+    backend = "div.tail104b6.ts.net:8008";
   };
 
   cumserver.syncplay.enable = true;
@@ -198,7 +199,7 @@
     grafanaPasswordPath = config.age.secrets.grafanaPassword.path;
     localNodeName = "Germany";
     navidrome = {
-      address = "div.capybara-menkent.ts.net:4533";
+      address = "div.tail104b6.ts.net:4533";
       metricsPath = "/metrics_itslocalanyway";
       nodeName = "Div";
     };
@@ -218,8 +219,8 @@
       }
       {
         name = "Div";
-        address = "div.capybara-menkent.ts.net:9100";
-        podmanAddress = "div.capybara-menkent.ts.net:9882";
+        address = "div.tail104b6.ts.net:9100";
+        podmanAddress = "div.tail104b6.ts.net:9882";
       }
     ];
   };
@@ -399,7 +400,6 @@
   services.tailscale.enable = true;
   networking.firewall = {
     enable = true;
-    trustedInterfaces = [ "tailscale0" ];
     allowedUDPPorts = [
       config.services.tailscale.port
       9443 # Direct Remnawave Hysteria2
