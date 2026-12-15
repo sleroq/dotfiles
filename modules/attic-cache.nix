@@ -2,6 +2,7 @@
 
 {
   nix.settings = {
+    narinfo-cache-negative-ttl = 60;
     extra-substituters = [
       "https://cache.cum.army/music-link"
       "https://cache.cum.army/reactor"

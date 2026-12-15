@@ -22,6 +22,7 @@
 
   services.starflake.deployments.kopoka = {
     source.url = "github:sleroq/kopoka";
+    ci.github.workflow = "cache.yml";
     initialPackage = inputs'.kopoka.packages.default;
     build.allowLocalBuild = false;
     runtime = {
