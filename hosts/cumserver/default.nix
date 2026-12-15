@@ -23,6 +23,7 @@
     ./modules/bore.nix
     ./modules/podman.nix
     ../../modules/broadcast-box.nix
+    ../../modules/coturn-release.nix
     ./modules/tuwunel.nix
     ./modules/element-call.nix
     ./modules/remnawave.nix

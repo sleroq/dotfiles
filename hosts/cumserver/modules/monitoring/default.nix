@@ -9,14 +9,14 @@ let
   # Drop this override once nixpkgs includes the Infinity security fix.
   infinityPlugin =
     let
-      version = "4.1.8";
+      version = "4.1.9";
     in
     pkgs.grafanaPlugins.yesoreyeram-infinity-datasource.overrideAttrs {
       inherit version;
       src = pkgs.fetchurl {
         url = "https://grafana.com/api/plugins/yesoreyeram-infinity-datasource/versions/${version}/download?os=linux&arch=amd64";
         name = "yesoreyeram-infinity-datasource-${version}-linux-amd64.zip";
-        hash = "sha256-5jfh2OSlJF5NCuap9f8m467tuaD62ZTqQ/4kv7Pz/8s=";
+        hash = "sha256-t9nnIZ4m9lXJsD3BnD1YvSxCQ8W2A5VtqzTBwpnDy+Q=";
       };
     };
 in

@@ -3,6 +3,9 @@
   fetchurl,
   fetchFromGitHub,
   rustPlatform,
+  pkg-config,
+  aws-lc,
+  rust-jemalloc-sys,
   autoPatchelfHook,
   lib,
 }:
@@ -46,6 +49,11 @@ in
       rev = "moq-relay-v${version}";
       hash = relay.hash;
     };
+    nativeBuildInputs = [ pkg-config ];
+    buildInputs = [
+      aws-lc
+      (rust-jemalloc-sys.override { unprefixed = true; })
+    ];
     cargoLock.lockFile = "${src}/Cargo.lock";
     cargoBuildFlags = [
       "--package=moq-relay"
