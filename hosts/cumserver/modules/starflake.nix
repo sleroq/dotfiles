@@ -107,6 +107,7 @@
           user = "bayan";
           group = "bayan";
           environment = {
+            BAYAN_STATS_ADDR = "127.0.0.1:8787";
             METRICS_ADDR = "127.0.0.1:2113";
             OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318";
             OTEL_SERVICE_NAME = "bayan";

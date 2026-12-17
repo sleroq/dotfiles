@@ -114,6 +114,15 @@ in
           ''; # TODO: This can probably be moved to zipline server and simplified
         };
 
+        "bayan.cum.army".extraConfig = ''
+          handle /v1/bayan {
+            reverse_proxy 127.0.0.1:8787
+          }
+          handle {
+            respond 404
+          }
+        '';
+
         "edge.cum.army" = {
           extraConfig = ''
             root * ${inputs'.cum-army.packages.default}
