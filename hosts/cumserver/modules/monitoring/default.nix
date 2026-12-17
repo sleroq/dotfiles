@@ -254,6 +254,11 @@ in
             ];
           }
           {
+            job_name = "reactor";
+            metrics_path = "/metrics";
+            static_configs = [ { targets = [ "127.0.0.1:2114" ]; } ];
+          }
+          {
             job_name = "nerugaysya-bot";
             static_configs = [ { targets = [ "127.0.0.1:2112" ]; } ];
           }

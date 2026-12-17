@@ -268,6 +268,25 @@ in
                   description = "Systemd reports this service failed for 5 minutes. Inspect its status and journal. Includes failed backup units where the systemd collector is enabled.";
                 }
                 {
+                  uid = "reactor-unhealthy";
+                  title = "Reactor unavailable or unhealthy";
+                  expr = ''min(up{job="reactor"} * on(job, instance) reactor_healthy{job="reactor"}) or vector(0)'';
+                  evaluator = "lt";
+                  threshold = 1;
+                  duration = "5m";
+                  summary = "Reactor: unavailable or unhealthy for 5 minutes";
+                  description = "The scrape failed, the health gauge is missing, or Reactor reports unhealthy. Check starflake-app-reactor.service and http://127.0.0.1:2114/healthz.";
+                }
+                {
+                  uid = "reactor-lag";
+                  title = "Reactor processing lag high";
+                  expr = ''reactor_lag_seconds{job="reactor"}'';
+                  threshold = 1800;
+                  duration = "10m";
+                  summary = "Reactor: processing more than 30 minutes behind";
+                  description = "Processing lag has exceeded 30 minutes for 10 minutes. Check the starflake-app-reactor.service journal.";
+                }
+                {
                   uid = "agent-job-failed";
                   title = "Sandboxed agent job failed";
                   expr = "(1 - agent_job_last_run_success) and on(instance,agent_job) agent_job_max_interval_seconds";
