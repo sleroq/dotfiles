@@ -99,9 +99,15 @@
           exec = [ "bin/bayan" ];
           user = "bayan";
           group = "bayan";
+          environment = {
+            METRICS_ADDR = "127.0.0.1:2113";
+            OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318";
+            OTEL_SERVICE_NAME = "bayan";
+          };
           environmentFiles = [ config.age.secrets.bayanEnv.path ];
         };
         state.dataDir = "/var/lib/bayan";
+        health.checks.http.url = "http://127.0.0.1:2113/healthz";
         # The installed input predates the upstream vendorHash fix.
         initialPackage = inputs'.bayan.packages.default.overrideAttrs (_: {
           vendorHash = "sha256-xmunloo879R+BJHcbHOSoWgU9dCc0esDSGj5/QqSzao=";

@@ -192,7 +192,18 @@ in
                 type = "loki";
                 uid = "Loki1";
                 url = "http://127.0.0.1:${toString config.services.loki.configuration.server.http_listen_port}";
-                jsonData.manageAlerts = false;
+                jsonData = {
+                  manageAlerts = false;
+                  derivedFields = [
+                    {
+                      datasourceUid = "Tempo1";
+                      matcherRegex = "\"trace_id\":\"([0-9a-f]+)\"";
+                      name = "TraceID";
+                      # Escape the Grafana variable through datasource provisioning.
+                      url = "$\${__value.raw}";
+                    }
+                  ];
+                };
               }
               {
                 name = "Prometheus";
@@ -252,6 +263,10 @@ in
                 replacement = "local";
               }
             ];
+          }
+          {
+            job_name = "bayan";
+            static_configs = [ { targets = [ "127.0.0.1:2113" ]; } ];
           }
           {
             job_name = "nerugaysya-bot";

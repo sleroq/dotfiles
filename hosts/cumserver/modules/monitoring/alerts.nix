@@ -268,6 +268,23 @@ in
                   description = "Systemd reports this service failed for 5 minutes. Inspect its status and journal. Includes failed backup units where the systemd collector is enabled.";
                 }
                 {
+                  uid = "bayan-down";
+                  title = "Bayan bot unreachable";
+                  expr = ''(1 - up{job="bayan"}) or absent_over_time(up{job="bayan"}[5m])'';
+                  threshold = 0.5;
+                  duration = "5m";
+                  summary = "Bayan: metrics endpoint unreachable";
+                  description = "Prometheus scrapes are failing or missing. Check starflake-app-bayan.service and http://127.0.0.1:2113/healthz.";
+                }
+                {
+                  uid = "bayan-error-rate";
+                  title = "Bayan update error rate high";
+                  expr = ''sum(rate(bayan_updates_total{job="bayan",outcome="error"}[10m])) or vector(0)'';
+                  threshold = 0.05;
+                  summary = "Bayan: update errors above 3 per minute";
+                  description = "The 10-minute average has exceeded 3 failed updates per minute for 10 minutes. Check the Bayan dashboard and service logs.";
+                }
+                {
                   uid = "agent-job-failed";
                   title = "Sandboxed agent job failed";
                   expr = "(1 - agent_job_last_run_success) and on(instance,agent_job) agent_job_max_interval_seconds";

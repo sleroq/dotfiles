@@ -58,6 +58,13 @@ in
           uid = "Tempo1";
           access = "proxy";
           url = "http://127.0.0.1:${toString tempoHttpPort}";
+          jsonData.tracesToLogsV2 = {
+            datasourceUid = "Loki1";
+            spanStartTimeShift = "-5m";
+            spanEndTimeShift = "5m";
+            customQuery = true;
+            query = "{unit=~\".+\"} |= \"\${__trace.traceId}\"";
+          };
         }
       ];
     };
@@ -102,6 +109,14 @@ in
           type = "latency"
           latency {
             threshold_ms = 750
+          }
+        }
+        policy {
+          name = "bayan"
+          type = "string_attribute"
+          string_attribute {
+            key    = "service.name"
+            values = ["bayan"]
           }
         }
         policy {
