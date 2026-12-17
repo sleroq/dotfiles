@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.cumserver.caddy;
+  tailnet = import ../../../shared/secrets/tailnet.nix;
 in
 {
   options.cumserver.caddy.enable = lib.mkEnableOption "Caddy";
@@ -14,6 +15,8 @@ in
   # TODO: Solve {"level":"warn","ts":1756318480.6253746,"logger":"caddyfile","msg":"Unnecessary header_up X-Forwarded-For: the reverse proxy's default behavior is to pass headers to the upstream"}
 
   config = lib.mkIf cfg.enable {
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 80 ];
+
     services.caddy = {
       enable = true;
       package = pkgs.caddy.withPlugins {
@@ -44,6 +47,22 @@ in
         }
       '';
       virtualHosts = {
+        "http://cumserver-prod".extraConfig = ''
+          # Port 80 also serves public sites. Never trust the Host header alone.
+          @admins remote_ip ${tailnet.portable} ${tailnet.desktop}
+          handle @admins {
+            redir /admin /admin/ 308
+            reverse_proxy /admin/* 127.0.0.1:8318
+            # Translate only the matching origin; Celine rejects other origins.
+            reverse_proxy 127.0.0.1:7766 {
+              header_up Host 127.0.0.1:7766
+              header_up Origin ^http://cumserver-prod$ http://127.0.0.1:7766
+            }
+          }
+          handle {
+            respond 403
+          }
+        '';
         "cum.army" = {
           serverAliases = [ "www.cum.army" ];
           extraConfig = ''

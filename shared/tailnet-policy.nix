@@ -41,6 +41,11 @@ in
     }
     {
       src = admins;
+      dst = [ "tag:cumserver" ];
+      ip = [ "tcp:80" ];
+    }
+    {
+      src = admins;
       dst = [ "tag:div" ];
       ip = [ "tcp:5000" ];
     }
@@ -100,6 +105,7 @@ in
       accept = [
         "tag:div:22"
         "tag:cumserver:22"
+        "tag:cumserver:80"
         "desktop:22"
         "slekek:22"
       ];
@@ -107,6 +113,14 @@ in
         "tag:div:62053"
         "tag:cumserver:3100"
       ];
+    }
+    {
+      src = inventory.desktop;
+      accept = [ "tag:cumserver:80" ];
+    }
+    {
+      src = inventory.phone;
+      deny = [ "tag:cumserver:80" ];
     }
     {
       src = "tag:cumserver";
