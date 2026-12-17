@@ -17,7 +17,5 @@ in
       enable = true;
       environmentFile = config.age.secrets.mikuAssistantEnv.path;
     };
-
-    services.miku-voice-sidecar.enable = true;
   };
 }

@@ -5,7 +5,6 @@
   tela-icon-theme,
 }:
 noctalia.overrideAttrs (old: {
-  patches = (old.patches or [ ]) ++ [ ./noctalia-dwl/tray-menu-scale.patch ];
   passthru = (old.passthru or { }) // {
     trayIcons = runCommand "noctalia-dwl-tray-icons" { nativeBuildInputs = [ imagemagick ]; } ''
       mkdir -p "$out/24/panel"

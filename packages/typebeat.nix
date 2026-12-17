@@ -7,10 +7,10 @@
 
 let
   pname = "typebeat";
-  version = "2026.1213.0";
+  version = "2026.1217.2";
   src = requireFile {
     name = "typebeat-linux.AppImage";
-    hash = "sha256-z3i00YAWgCxApRHQd1xVdOUOkP5QfUNiTyd+5E402uU=";
+    hash = "sha256-CDzu+3RtulrQ56mmYdp4jfJCi1uMujG3vyWt3Z308Ek=";
     message = ''
       Import the type!beat ${version} AppImage with:
         nix-store --add-fixed sha256 /path/to/typebeat-linux.AppImage
