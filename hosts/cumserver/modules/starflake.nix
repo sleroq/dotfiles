@@ -70,10 +70,17 @@
           exec = [ "bin/reactor" ];
           user = "reactor";
           group = "reactor";
-          environment.REACTOR_SESSION_DIR = "/var/lib/reactor";
+          environment = {
+            REACTOR_SESSION_DIR = "/var/lib/reactor";
+            REACTOR_HEALTH_ADDR = "127.0.0.1:2114";
+          };
           environmentFiles = [ config.age.secrets.reactorEnv.path ];
         };
         state.dataDir = "/var/lib/reactor";
+        health = {
+          checks.http.url = "http://127.0.0.1:2114/healthz";
+          timeout = "5m";
+        };
         poll.interval = "10m";
         update.retainGenerations = 3;
       };
@@ -110,6 +117,11 @@
         update.retainGenerations = 3;
       };
     };
+  };
+
+  systemd.services.starflake-app-reactor = {
+    startLimitIntervalSec = 600;
+    startLimitBurst = 5;
   };
 
   users.users = {
