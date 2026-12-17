@@ -7,10 +7,21 @@
 {
   system.extraDependencies = [ inputs.starflake.outPath ];
 
+  age.secrets.nhentaiBotEnv.file = ./secrets/nhentaiBotEnv;
   age.secrets.zefxiEnv.file = ./secrets/zefxiEnv;
 
   services.starflake = {
     enable = true;
+    deployments.nhentai-bot = {
+      source.url = "github:sleroq/nhentai-telegram-bot/master";
+      runtime = {
+        exec = [ "bin/nhentai-bot" ];
+        environmentFiles = [ config.age.secrets.nhentaiBotEnv.path ];
+        environment.SQLITE_PATH = "/var/lib/nhentai-bot/bot.sqlite";
+      };
+      state.dataDir = "/var/lib/nhentai-bot";
+      poll.interval = "10m";
+    };
     deployments.zefxi = {
       source.url = "github:sleroq/zefxi";
       initialPackage = inputs.zefxi.packages.${pkgs.stdenv.hostPlatform.system}.default;
