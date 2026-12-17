@@ -12,6 +12,7 @@
       "https://cache.cum.army/fumo-gateway"
       "https://cache.cum.army/kopoka"
       "https://cache.cum.army/zefxi"
+      "https://cache.cum.army/nhentai-telegram-bot"
     ];
     extra-trusted-public-keys = [
       "music-link:agcaBqYuR+kFl8V9OS2P8nekfhTXYfg4i8bA/0+/yII="
@@ -22,6 +23,7 @@
       "fumo-gateway:XQHLMyDoYCcsiVIdoAGf/B1HANxxTKR2wNr1SHL3WXw="
       "kopoka:AhAzvs/u600OVl/wMujSPopaGhn840LGu1xPuBZJD9U="
       "zefxi:F5fF+u3Zx4sagOUOZrjU7pHNebA1k8demQVtLRNGDsM="
+      "nhentai-telegram-bot:LdXQZdw5uPjr1t185zVVuTa14y8+f2TxNpIE1Zlgc24="
     ];
   };
 }
