@@ -24,6 +24,7 @@ in
   };
 
   services.blueman.enable = true;
+  programs.entropy.enable = true;
   sleroq.wms.dwl.enable = true;
   programs.hyprland.enable = lib.mkForce false;
 
@@ -190,6 +191,7 @@ in
       "video"
       "libvirtd"
       "adbusers"
+      config.programs.entropy.group
       "uinput"
       "kvm"
       "gamemode"
@@ -219,7 +221,10 @@ in
   };
 
   # GTA V anti-cheat workaround
-  networking.hosts."0.0.0.0" = [ "test-s1.battleye.com" "paradiseenhanced-s1.battleye.com" ];
+  networking.hosts."0.0.0.0" = [
+    "test-s1.battleye.com"
+    "paradiseenhanced-s1.battleye.com"
+  ];
 
   age.identityPaths = [ "/var/lib/agenix-key.txt" ];
   sleroq.virtualisation.enable = true;

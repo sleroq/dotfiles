@@ -47,6 +47,10 @@
     jovian.inputs.nixpkgs.follows = "nixpkgs-slekek";
 
     # Interplanetary flakes
+    entropy.url = "https://github.com/ergohaven/entropy/archive/refs/tags/v0.7.tar.gz";
+    entropy.inputs.nixpkgs.follows = "nixpkgs-interplanetary";
+    entropy.inputs.home-manager.follows = "home-manager-interplanetary";
+
     miku-assistant.url = "github:sleroq/miku-assistant";
     miku-assistant.inputs.nixpkgs.follows = "nixpkgs-interplanetary";
 
@@ -237,6 +241,7 @@
                 inputs.home-manager-interplanetary.nixosModules.home-manager
                 inputs.ph.nixosModules.default
                 inputs.aagl.nixosModules.default
+                inputs.entropy.nixosModules.default
                 {
                   home-manager.sharedModules = [
                     inputs.caelestia_shell-interplanetary.homeManagerModules.default
