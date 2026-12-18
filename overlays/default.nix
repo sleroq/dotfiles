@@ -25,6 +25,16 @@ rec {
     });
   };
 
+  bluez =
+    _final: prev:
+    prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
+      bluez = prev.bluez.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          ../packages/patches/bluez-5.87-a2dp-pending-config.patch
+        ];
+      });
+    };
+
   default = composeManyExtensions [
     ph.overlays.default
     rust-overlay.overlays.default
@@ -32,5 +42,6 @@ rec {
     obsidian-neovide
     trusttunnel-client
     nushell
+    bluez
   ];
 }
