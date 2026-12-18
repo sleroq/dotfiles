@@ -54,7 +54,7 @@ All shortcuts below use Super unless otherwise specified.
   quadrant, without teleporting the cursor; Super+left-drag: move.
 - Super+Return: Kitty; Alt+Return: floating Kitty. Both open OS windows in the
   same `dwl` Kitty instance, started hidden with the DWL session.
-- `P` / `O` / semicolon: `vicinae toggle` (also sidebar launcher left click); `Shift+P`: Vicinae Run; `Z`: Vicinae clipboard history (also sidebar clipboard left click); `Y`: Nemo.
+- `P` / `O` / semicolon: `vicinae toggle` (also sidebar launcher left click); `Shift+P`: Vicinae Run; `Z`: Vicinae clipboard history (also sidebar clipboard left click); `Y`: Luciole.
 - Ctrl+Alt+L: native Noctalia lock; `Shift+N`: control-center notifications.
 - Print: Flameshot GUI; Shift+Print: full screenshot saved/copied;
   Super+Print: share screenshot. AudioMute, AudioMicMute, Calculator, and Super+M toggle the microphone;

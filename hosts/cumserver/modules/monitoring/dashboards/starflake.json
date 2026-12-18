@@ -2,7 +2,7 @@
   "title": "Starflake",
   "uid": "starflake",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "1m",
   "timezone": "browser",
   "time": {
@@ -84,15 +84,18 @@
         "label": "Application logs",
         "type": "query",
         "datasource": {
-          "type": "loki",
-          "uid": "Loki1"
+          "type": "prometheus",
+          "uid": "Prometheus1"
         },
-        "query": "label_values({unit=~\"starflake-app-.+[.]service\"}, unit)",
-        "regex": "/starflake-app-(.+)\\.service/",
+        "query": {
+          "query": "label_values(starflake_active{job=\"starflake\",instance=\"127.0.0.1:9598\"}, deployment)",
+          "refId": "StandardVariableQuery"
+        },
+        "definition": "label_values(starflake_active{job=\"starflake\",instance=\"127.0.0.1:9598\"}, deployment)",
         "multi": false,
         "includeAll": false,
         "sort": 1,
-        "refresh": 2,
+        "refresh": 1,
         "options": []
       }
     ]

@@ -27,7 +27,6 @@ in
   imports = [
     ../modules/programs/starship.nix
     ../modules/programs/btop.nix
-    ../modules/programs/yazi.nix
   ];
   home = {
     # Do not rely on the PATH inherited from macOS applications or terminal

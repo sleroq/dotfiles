@@ -14,5 +14,21 @@
       "dark": {
          "name": "rose-pine"
       }
+   },
+   "providers": {
+      "files": {
+         "preferences": {
+            "autoIndexing": false,
+            "indexingPaths": [
+               "/home/sleroq"
+            ],
+            "excludedIndexingPaths": []
+         },
+         "entrypoints": {
+            "search": {
+               "enabled": false
+            }
+         }
+      }
    }
 }

@@ -35,7 +35,6 @@ in
     home.packages = [
       noctalia
       pkgs.kitty
-      pkgs.nemo
       pkgs.nerd-fonts.symbols-only
     ];
     xdg.dataFile."icons/Tela".source = noctalia.trayIcons;

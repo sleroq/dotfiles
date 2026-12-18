@@ -7,7 +7,7 @@ set $up k
 set $right l
 
 set $term kitty
-set $filemanager nemo
+set $filemanager luciole
 set $menu tofi-drun | xargs swaymsg exec --
 set $menu-run tofi-run | xargs swaymsg exec --
 set $scripts $HOME/.config/sway/scripts

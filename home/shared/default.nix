@@ -2,6 +2,7 @@
 
 {
   pkgs,
+  inputs,
   inputs',
   lib,
   config,
@@ -11,6 +12,7 @@
 
 {
   imports = [
+    inputs.luciole.homeModules.default
     ./git.nix
     ./theming.nix
     ./wms.nix
@@ -65,6 +67,24 @@
     astGrep.enable = lib.mkDefault true;
   };
 
+  programs.luciole = {
+    enable = true;
+    settings.browser = {
+      always_show_tab_bar = false;
+      center_tabs = true;
+      corner_radius_scale = 0.0;
+      reduce_animations = true;
+      remember_folder_views = true;
+      show_hidden = true;
+      view_mode = "grid";
+    };
+  };
+
+  xdg.configFile."luciole/colors.toml".text = ''
+    [colors]
+    outline_variant = "#00000000"
+  '';
+
   home.packages = with pkgs; [
     # monero-gui
     # signal-desktop
@@ -84,9 +104,6 @@
 
     keepassxc
 
-    nemo
-
-    kdePackages.filelight
     p7zip
     unzip
     nomacs # Image viewer

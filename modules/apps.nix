@@ -22,6 +22,8 @@ in
       powertop
     ];
 
+    xdg.mime.defaultApplications."inode/directory" = [ "dev.noctalia.luciole.desktop" ];
+
     # For samba and other stuff
     services.gvfs.enable = true; # what is this and why do I need samba?
 
