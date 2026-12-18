@@ -18,6 +18,7 @@ in
       clients.pi.key_env = "FUMO_PI_KEY";
       clients.laptop.key_env = "FUMO_LAPTOP_KEY";
       clients.langfuse.key_env = "FUMO_LANGFUSE_KEY";
+      clients.sakanai.key_env = "FUMO_SAKANAI_KEY";
       upstreams.codex = {
         base_url = "https://chatgpt.com/backend-api/codex";
         auth = {
