@@ -279,12 +279,30 @@ in
                 }
                 {
                   uid = "reactor-lag";
-                  title = "Reactor processing lag high";
-                  expr = ''reactor_lag_seconds{job="reactor"}'';
+                  title = "Reactor live ratings delayed";
+                  expr = ''reactor_live_lag_seconds{job="reactor"}'';
                   threshold = 1800;
-                  duration = "10m";
-                  summary = "Reactor: processing more than 30 minutes behind";
-                  description = "Processing lag has exceeded 30 minutes for 10 minutes. Check the starflake-app-reactor.service journal.";
+                  duration = "1m";
+                  summary = "Reactor: live ratings more than 30 minutes overdue";
+                  description = "A live rating is overdue, excluding historical backfill. Check the rating worker and Telegram flood waits.";
+                }
+                {
+                  uid = "reactor-history-stalled";
+                  title = "Reactor history recovery stalled";
+                  expr = ''reactor_history_stalled_seconds{job="reactor"}'';
+                  threshold = 1800;
+                  duration = "1m";
+                  summary = "Reactor: no history recovery progress for 30 minutes";
+                  description = "History remains pending without a checkpoint advance. Check the history worker and Telegram flood waits.";
+                }
+                {
+                  uid = "reactor-rate-limited";
+                  title = "Reactor persistently rate limited";
+                  expr = ''reactor_rate_limited_seconds{job="reactor"}'';
+                  threshold = 900;
+                  duration = "1m";
+                  summary = "Reactor: Telegram rate limiting for over 15 minutes";
+                  description = "A worker has been deferring work across consecutive passes. Check the starflake-app-reactor.service journal for flood waits.";
                 }
                 {
                   uid = "bayan-down";
