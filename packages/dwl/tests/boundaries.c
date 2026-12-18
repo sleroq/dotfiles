@@ -311,6 +311,48 @@ deferred_gpu_reset(void)
 	}
 }
 
+static void
+check_decoration_destroy(struct wl_listener *listener, void *data)
+{
+	Client *c;
+	/* Moving clients off the last output still calls arrange(oldmon). */
+	wl_list_for_each(c, &clients, link)
+		assert(!c->mon);
+	wl_list_remove(&listener->link);
+}
+
+static void
+remove_grouped_output(void)
+{
+	struct wlr_xwayland_surface surface = {.title = "test"};
+	Client c = {.type = X11, .surface.xwayland = &surface, .tags = 1};
+	struct wl_listener strip = {.notify = check_decoration_destroy};
+	struct wl_listener dim = {.notify = check_decoration_destroy};
+
+	if (setenv("WLR_BACKENDS", "headless", 1) ||
+			setenv("WLR_HEADLESS_OUTPUTS", "1", 1) ||
+			setenv("WLR_RENDERER", "pixman", 1))
+		die("headless test environment:");
+	selmon = NULL;
+	setup();
+	assert(wlr_backend_start(backend));
+	assert(selmon && wl_list_length(&mons) == 1);
+	c.mon = selmon;
+	wl_list_insert(&clients, &c.link);
+	selmon->grouped[0] = selmon->overlay_open = 1;
+	group_tabs_render(selmon, 0, selmon->w);
+	overlay_arrange(selmon);
+	wl_signal_add(&selmon->strips[0].scene->node.events.destroy, &strip);
+	wl_signal_add(&selmon->overlay_dim->node.events.destroy, &dim);
+
+	wlr_output_destroy(selmon->wlr_output);
+	assert(!c.mon && !selmon && wl_list_empty(&mons));
+	assert(wl_list_empty(&layers[LyrTile]->children));
+	assert(wl_list_empty(&layers[LyrSpecial]->children));
+	wl_list_remove(&c.link);
+	cleanup();
+}
+
 int
 main(void)
 {
@@ -427,5 +469,6 @@ main(void)
 	initial_maximize_request();
 	initial_floating_placement();
 	deferred_gpu_reset();
+	remove_grouped_output();
 	return 0;
 }

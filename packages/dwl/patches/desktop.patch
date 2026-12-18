@@ -209,15 +209,15 @@ index f7031dd..988dd6b 100644
  	switch (event->state) {
  	case WL_POINTER_BUTTON_STATE_PRESSED:
  		cursor_mode = CurPressed;
-@@ -847,6 +907,8 @@ cleanupmon(struct wl_listener *listener, void *data)
- 	size_t i;
+@@ -867,6 +927,8 @@ cleanupmon(struct wl_listener *listener, void *data)
+ 	wlr_scene_output_destroy(m->scene_output);
  
- 	DwlIpcOutput *ipc_output, *ipc_output_tmp;
-+	group_tabs_destroy(m);
+ 	closemon(m);
++	group_tabs_destroy(m); /* Layer unmaps and closemon can still call arrange(m). */
 +	if (m->overlay_dim) wlr_scene_node_destroy(&m->overlay_dim->node);
- 	wl_list_for_each_safe(ipc_output, ipc_output_tmp, &m->dwl_ipc_outputs, link)
- 		wl_resource_destroy(ipc_output->resource);
- 
+ 	wlr_scene_node_destroy(&m->fullscreen_bg->node);
+ 	free(m);
+ }
 @@ -943,7 +1005,7 @@ commitlayersurfacenotify(struct wl_listener *listener, void *data)
  {
  	LayerSurface *l = wl_container_of(listener, l, surface_commit);

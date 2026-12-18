@@ -111,7 +111,7 @@ visibility overriding sticky, workspace changes beneath an overlay, empty-pane
 collapse with stable ratio, saved-pointer cleanup, directional splitting/crossing/collapse, exact gap
 geometry, unique keybindings, initial maximize requests before surface initialization,
 first-map floating placement/maximize restore, and real XKB layout restore.
-A final isolated headless/pixman test emits the real renderer-lost signal twice
+An isolated headless/pixman test emits the real renderer-lost signal twice
 before idle, verifies deferred destruction and renderer/allocator/compositor/output
 replacement, then repeats recovery to check listener reattachment. It also checks
 that recovery requests a frame and that rendering/commit still work. Without
