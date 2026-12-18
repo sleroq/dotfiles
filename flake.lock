@@ -3097,11 +3097,11 @@
         "systems": "systems_15"
       },
       "locked": {
-        "lastModified": 1797282791,
-        "narHash": "sha256-CQYtHoC59aZ9DZUOzaPLvkDlrXo08keDMLqUFnIqwWo=",
+        "lastModified": 1797360396,
+        "narHash": "sha256-UmfMBNZhKlagtKKmJjjgJ0qcUqx7x1uRD7wh52x8BLI=",
         "owner": "sleroq",
         "repo": "slusha",
-        "rev": "cae2659644f7f80cab15644021f71652d242b494",
+        "rev": "9438b7b701e9aa56e56811a2d9145d273367eb85",
         "type": "github"
       },
       "original": {
