@@ -28,6 +28,10 @@ in
   sleroq.wms.dwl.enable = true;
   programs.hyprland.enable = lib.mkForce false;
 
+  # Renicing is unused. Start gamemoded directly: switches restart user services
+  # before refreshing /run/wrappers, leaving the old helper paths unknown to polkit.
+  programs.gamemode.enableRenice = false;
+
   # Steam's Remote Play client links against libvdpau.so.1.
   programs.steam.extraPackages = [ pkgs.libvdpau ];
 
