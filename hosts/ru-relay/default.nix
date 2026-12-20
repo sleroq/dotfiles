@@ -54,6 +54,7 @@ in
 
   cumserver.broadcast-box = {
     enable = true;
+    redis.enable = true;
     publicIPv4 = "185.147.26.212";
     instances.production = {
       domain = "alt-web.cum.army";
@@ -64,11 +65,11 @@ in
       stateDirectory = "broadcast-box";
       backup.enable = false;
       package = pkgs.broadcast-box.override {
-        version = "moq-player-2026-12-20-7c7cfc8";
+        version = "moq-player-2026-12-20-fbb4398";
         owner = "sleroq";
-        rev = "7c7cfc85bf89018f9557f69d3041bdaf480f5963"; # main
-        hash = "sha256-ma08uKX7+4K1+pnAvC4M0EVji3/9K7a2iuyMEAk3hD4=";
-        vendorHash = "sha256-0LyylgNtAD/HT/ojhyI2eo5e8G4+4BU1jO4zXkohAIs=";
+        rev = "fbb43982c606e354c7cda91949ed493b19162d2d"; # main
+        hash = "sha256-gBKWidHOGfwZeBhri3KRn3Z1BkM+iZlUKDh5e5EJ4tA=";
+        vendorHash = "sha256-BiQldbnec29qoECWpOurgBNBXNYhUmZ4fb0j7SJlfcc=";
         frontendNpmDepsHash = "sha256-19J1YiJ6etpx3X+e35YUtWjEhOBVfCgYRSflNIQmHUA=";
       };
     };
