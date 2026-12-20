@@ -203,6 +203,12 @@
     SUBSYSTEM=="input", ATTRS{idVendor}=="ac20", ATTRS{idProduct}=="8009", ENV{ID_INPUT_JOYSTICK}=""
   '';
 
+  # Clear the false joystick classification before udev creates joystick symlinks.
+  services.udev.extraHwdb = ''
+    id-input:usb:ve126p0070:name:Ergohaven K:03 v3/v4 System Control:*
+     ID_INPUT_JOYSTICK=
+  '';
+
   # Allow plugdev access to ANNE PRO 2
   # https://github.com/sizezero/dev-notes/blob/master/anne-pro-2.org
   # services.udev.extraRules = ''
