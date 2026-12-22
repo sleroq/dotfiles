@@ -94,7 +94,7 @@
     cum-army.url = "github:sleroq/cum.army";
     cum-army.inputs.nixpkgs.follows = "nixpkgs-cumserver";
 
-    reactor.url = "github:sleroq/reactor";
+    reactor.url = "github:sleroq/reactor/feat/stats-and-channel-reactions";
 
     # Immutable local release until Starflake is published; rooted on cumserver.
     starflake.url = "path:/nix/store/84lc32rxfg3ds4h7q0yvr1q0w9g00zmk-source";

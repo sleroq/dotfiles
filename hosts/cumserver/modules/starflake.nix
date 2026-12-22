@@ -61,7 +61,7 @@
 
       reactor = {
         source = {
-          url = "github:sleroq/reactor/main";
+          url = "github:sleroq/reactor/feat/stats-and-channel-reactions";
           package = "default";
         };
         initialPackage = inputs'.reactor.packages.default;

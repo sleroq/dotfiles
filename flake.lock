@@ -2862,15 +2862,16 @@
         "nixpkgs": "nixpkgs_19"
       },
       "locked": {
-        "lastModified": 1797843912,
-        "narHash": "sha256-vJl5lyYCTOrn+7LSBD/eSL+Jb5opws779aKtp24uNSk=",
+        "lastModified": 1797939455,
+        "narHash": "sha256-cN0Q8MGAIBrHEgpWDb3YO0nl2ggj6x9+vBeZXfwUOJI=",
         "owner": "sleroq",
         "repo": "reactor",
-        "rev": "cb3820cbdd7e7ff798f40be7a919838bd5abe375",
+        "rev": "cd09a17bc92cb5f933d08459fc43f5dd993b0864",
         "type": "github"
       },
       "original": {
         "owner": "sleroq",
+        "ref": "feat/stats-and-channel-reactions",
         "repo": "reactor",
         "type": "github"
       }
