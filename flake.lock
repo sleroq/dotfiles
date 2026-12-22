@@ -2862,11 +2862,11 @@
         "nixpkgs": "nixpkgs_19"
       },
       "locked": {
-        "lastModified": 1797939455,
-        "narHash": "sha256-cN0Q8MGAIBrHEgpWDb3YO0nl2ggj6x9+vBeZXfwUOJI=",
+        "lastModified": 1797941162,
+        "narHash": "sha256-GeJQkjwrVjt+xZYYI/6piapbeRk6ha5LuOSFYU51luk=",
         "owner": "sleroq",
         "repo": "reactor",
-        "rev": "cd09a17bc92cb5f933d08459fc43f5dd993b0864",
+        "rev": "9955449c6263868085bb458f2103e5f38c9320c3",
         "type": "github"
       },
       "original": {
