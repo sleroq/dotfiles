@@ -16,6 +16,9 @@ in
   # The generated disk-swap UUID no longer exists; use the shared zram swap.
   swapDevices = lib.mkForce [ ];
 
+  # The root filesystem UUID only appears after someone enters the LUKS passphrase.
+  fileSystems."/".options = [ "x-systemd.device-timeout=0" ];
+
   hardware.amdgpu.initrd.enable = true;
 
   hardware.bluetooth = {
