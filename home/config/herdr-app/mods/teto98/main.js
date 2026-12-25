@@ -1,6 +1,6 @@
 import { Background, PathBuilder, View, div, image } from "gpui-kit";
 import { h_flex, v_flex, Popup } from "gpui-base";
-import { agents, checking, exec, home, layout, panes, props, readTextFile, run, settings, shared, spaces, setShared, window as appWindow } from "herdr";
+import { agents, checking, exec, layout, props, run, settings, shared, spaces, setShared, window as appWindow } from "herdr";
 
 const TIPS = [
   "Click a tab's taskbar button to minimize it; click again to bring it back.",
@@ -17,7 +17,6 @@ const FEET = 24 / 29;
 const WALK_FEET = 26 / 29;
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 const covers = ({ x1, x2 }, x) => x >= x1 && x <= x2;
-const terminalFeeds = { pi: "pi", nvim: "nvim" };
 
 function mainBlock() {
   return layout()?.children?.find((node) => node.id === "screen")?.children?.find((node) => node.id === "main");
@@ -26,77 +25,6 @@ function mainBlock() {
 function paneFrame(tab, main, zoom) {
   return tab && !tab.settled && !main?.hidden && Array.isArray(main?.padding)
     ? { x: main.padding[1] * zoom, y: main.padding[0] * zoom } : null;
-}
-
-// Herdr mods get the tab's panes, but not its split tree or pane bounds.
-const GET_SPLITS = '{"id":1,"method":"doc.get","params":{"name":"herdr-app"}}';
-
-async function splitTrees() {
-  try {
-    const { code, stdout } = await exec("sh", ["-c", 'printf "%s\\n" "$1" | hc connect', "teto98", GET_SPLITS], { timeout: 1500 });
-    if (code !== 0) return new Map();
-    const document = stdout.trim().split("\n").map((line) => JSON.parse(line)).find((reply) => reply.id === 1)?.result?.value;
-    return new Map(document?.spaces.flatMap((space) => space.tabs.map((tab) => [tab.id, tab.root])) ?? []);
-  } catch {
-    return new Map();
-  }
-}
-
-function inset(box, x, y) {
-  return { x: box.x + x, y: box.y + y, width: box.width - 2 * x, height: box.height - 2 * y };
-}
-
-function splitBoxes(node, box, gap, zoom, boxes) {
-  if (!node || node.hidden) return;
-  if (node.type === "block") {
-    boxes.set(node.id, box);
-    return;
-  }
-  if (node.type !== "row" && node.type !== "column") return;
-
-  const across = node.type === "row";
-  const axis = across ? "width" : "height";
-  const cross = across ? "x" : "y";
-  const children = node.children.filter((child) => !child.hidden);
-  const gutter = ((node.gap ?? gap) + (node.divider?.width ?? 0)) * zoom;
-  const fixed = children.reduce((sum, child) => sum + (child.size?.px ?? 0) * zoom, 0);
-  const weight = children.reduce((sum, child) => sum + (child.size?.px != null ? 0 : child.size?.weight ?? 1), 0);
-  const free = Math.max(0, box[axis] - fixed - gutter * (children.length - 1));
-  let start = box[cross];
-  for (const child of children) {
-    const size = child.size?.px != null ? child.size.px * zoom : free * (child.size?.weight ?? 1) / weight;
-    splitBoxes(child, { ...box, [cross]: start, [axis]: size }, gap, zoom, boxes);
-    start += size + gutter;
-  }
-}
-
-// Herdr doesn't expose display scale, so the reported cell must fit the PTY grid.
-function terminalGrid(report, box) {
-  const { cols, rows, cell } = report;
-  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 2 || rows < 1) return null;
-  const fits = (step, count, length) => count * step <= length + 1 && (count + 1) * step >= length - 1;
-  const deviceScale = cell && [1, 2, 1.25, 1.5, 1.75, 2.5, 3].find((scale) =>
-    fits(cell.width / scale, cols, box.width) && fits(cell.height / scale, rows, box.height));
-  // Without a measured cell, estimate within the one leftover row/column.
-  const cw = deviceScale ? cell.width / deviceScale : box.width / (cols + 0.5);
-  const ch = deviceScale ? cell.height / deviceScale : box.height / (rows + 0.5);
-  if (cw < 2 || ch < 4) return null;
-  return { cw, ch, x: box.x, y: box.y + Math.floor(Math.max(0, box.height - ch * rows) / 2) };
-}
-
-function terminalLedges(feed, target) {
-  if (!target || feed?.address !== target.address) return [];
-  const { report, address } = feed;
-  const grid = terminalGrid(report, target.box);
-  if (!grid) return [];
-
-  return report.ledges.flatMap(({ id, row, x1, x2, kind }) => {
-    if (typeof id !== "string" || !Number.isInteger(row) || row < 0 || row >= report.rows
-      || x1 < 0 || x2 > report.cols || !(x2 > x1)) return [];
-    return [{ id: `terminal:${address}:${target.feed}:${id}`, x1: grid.x + x1 * grid.cw, x2: grid.x + x2 * grid.cw,
-      y: grid.y + (row + (kind === "rule" ? 0.5 : 0)) * grid.ch, rowHeight: grid.ch,
-      terminal: true, working: target.working }];
-  });
 }
 
 // First frame of teto-walk.gif on its original 29 px grid. Native images keep
@@ -275,14 +203,9 @@ export default class Teto extends View {
     this.stretch = 0;
     this.lastTick = Date.now();
     this.hopAt = Infinity;
-    this.terminalLedgeFeeds = new Map();
-    this.supportMotion = null;
-    this.splitTrees = new Map();
-    this.splitReadAt = 0;
     this.overlayOpen = false;
     if (!checking() && props()?.role === "host") {
       this.schedule(cx, 16);
-      cx.spawn(async (cx) => this.followTerminalLedges(cx));
       cx.spawn(async (cx) => this.followOverlays(cx));
     }
   }
@@ -307,7 +230,6 @@ export default class Teto extends View {
   }
 
   schedule(cx, delay) {
-    this.tickDelay = delay;
     this.timer = cx.timer.after(delay, (cx) => {
       const now = Date.now();
       const dt = Math.min((now - this.lastTick) / 1000, 0.04);
@@ -318,56 +240,6 @@ export default class Teto extends View {
       if (moving || bending) cx.notify();
       this.schedule(cx, visible && (this.grab || this.stroll || !this.body.perch) ? 16 : 250);
     });
-  }
-
-  async followTerminalLedges(cx) {
-    const directory = `${home()}/.cache/teto98`;
-    for (;;) {
-      const targets = this.visibleTerminalTargets();
-      const readings = await Promise.all(targets.map(async (target) => ({ target,
-        source: await readTextFile(`${directory}/${target.feed}-${target.address}.json`).catch(() => null) })));
-      this.updateTerminalLedges(readings, cx);
-      await cx.sleep(this.terminalLedgeFeeds.size ? 40 : 240);
-    }
-  }
-
-  updateTerminalLedges(readings, cx) {
-    const next = new Map();
-    for (const { target, source } of readings) {
-      if (!source) continue;
-      const previous = this.terminalLedgeFeeds.get(target.address);
-      try {
-        const report = previous?.source === source ? previous.report : JSON.parse(source);
-        if (report?.version === 1 && Array.isArray(report.ledges)) {
-          const { address } = target;
-          next.set(address, { address, source, report, target });
-        }
-      } catch { /* A malformed snapshot isn't a surface. */ }
-    }
-    this.terminalLedgeFeeds = next;
-    this.sampleSupport(cx);
-  }
-
-  sampleSupport(cx) {
-    const id = this.body?.perch;
-    const [kind, address] = id?.split(":", 2) ?? [];
-    const feed = kind === "terminal" && this.terminalLedgeFeeds.get(address);
-    const support = feed && terminalLedges(feed, feed.target).find((ledge) => ledge.id === id);
-    if (!support) {
-      this.supportMotion = null;
-      if (kind === "terminal" && this.tickDelay > 16) this.wake(cx);
-      return;
-    }
-
-    const now = Date.now();
-    const previous = this.supportMotion?.id === id ? this.supportMotion : null;
-    const dt = previous ? Math.max(0.016, (now - previous.at) / 1000) : 0.04;
-    const speed = (support.y - (previous?.y ?? this.body.y)) / dt;
-    // Treat one isolated row of scroll as a step, not a launch. Sustained
-    // scrolling or several rows in one update can still break contact.
-    const vy = speed + ((previous?.vy ?? 0) - speed) * Math.exp(-dt / 0.075);
-    this.supportMotion = { id, y: support.y, vy, at: now };
-    if ((support.y !== this.body.y || !covers(support, this.body.x)) && this.tickDelay > 16) this.wake(cx);
   }
 
   updateDeformation(dt, now) {
@@ -411,8 +283,7 @@ export default class Teto extends View {
       ledges.push({ id: "window-sill", x1: desktop.width + frame.x, x2: width - frame.x, y: this.barY - frame.y });
     }
     ledges.push({ id: "taskbar", x1: 0, x2: width, y: this.barY });
-    for (const feed of this.terminalLedgeFeeds.values()) ledges.push(...terminalLedges(feed, feed.target));
-    return ledges.filter((ledge) => (ledge.terminal || ledge.y >= high) && ledge.y <= this.barY);
+    return ledges.filter((ledge) => ledge.y >= high && ledge.y <= this.barY);
   }
 
   tick(dt, now) {
@@ -422,25 +293,12 @@ export default class Teto extends View {
     const x = clamp(b.x, left, right);
     if (this.grab) return false;
 
-    let support = ledges.find((ledge) => ledge.id === b.perch && covers(ledge, x));
-    if (support?.terminal && this.supportMotion?.id === support.id) {
-      const { vy } = this.supportMotion;
-      const speedLimit = support.rowHeight * 12;
-      if (support.y < b.y && vy < -speedLimit) {
-        // A rising surface pushes her up, then her momentum carries her past it.
-        b.y = support.y;
-        b.vy = Math.max(vy, -360 * this.world.scale);
-        support = null;
-      } else if (support.y > b.y && vy > speedLimit) {
-        // A dropping surface can't pull her down. Let gravity close the gap.
-        support = null;
-      }
-    }
+    const support = ledges.find((ledge) => ledge.id === b.perch && covers(ledge, x));
     if (support) {
       const shifted = b.x !== x || b.y !== support.y;
       b.x = x;
       b.y = support.y;
-      const idle = !support.working && !this.hovered && this.tip === null && appWindow().active;
+      const idle = !this.hovered && this.tip === null && appWindow().active;
       if (this.stroll) {
         if (!idle) this.stopStroll(now);
         else this.walk(dt, now, support);
@@ -454,7 +312,6 @@ export default class Teto extends View {
     }
 
     if (this.stroll) this.stopStroll(now);
-    this.supportMotion = null;
     b.perch = null;
     const nextX = clamp(x + b.vx * dt, left, right);
     if ((nextX === left && b.vx < 0) || (nextX === right && b.vx > 0)) b.vx = 0;
@@ -538,8 +395,7 @@ export default class Teto extends View {
     const reachable = ledges.filter((ledge) => ledge.id !== b.perch && ledge.id !== "taskbar" && ledge.y >= high
       && ledge.x2 >= left && ledge.x1 <= right && Math.abs(clamp(b.x, ledge.x1, ledge.x2) - b.x) < 250 * scale);
     const nearby = reachable.filter((ledge) => Math.abs(ledge.y - b.y) < 250 * scale);
-    const terminal = reachable.filter((ledge) => ledge.terminal);
-    const targets = terminal.length && !b.perch?.startsWith("terminal:") ? terminal : nearby.length ? nearby : reachable;
+    const targets = nearby.length ? nearby : reachable;
     const target = targets[Math.floor(Math.random() * targets.length)];
     const inset = target ? Math.min(12 * scale, (target.x2 - target.x1) / 2) : 0;
     const x = clamp(target ? clamp(b.x, target.x1 + inset, target.x2 - inset)
@@ -690,53 +546,6 @@ export default class Teto extends View {
     const balloon = this.message(u);
     return host.child(anchor("teto-layer", x, y).content(sprite))
       .when(Boolean(balloon), (el) => el.child(anchor("teto-balloon", x, y - 6).anchor("bottom_left").content(balloon)));
-  }
-
-  visibleTerminalTargets() {
-    if (!this.world) return [];
-    const space = spaces().find((s) => s.active);
-    const tab = space?.tabs.find((t) => t.active);
-    const main = mainBlock();
-    const { zoom, width } = this.world;
-    const frame = paneFrame(tab, main, zoom);
-    const desktop = shared("teto98.desktop-ledges");
-    if (!frame || space.machine || !desktop) return [];
-
-    const tabPanes = panes().filter((pane) => pane.tab === tab.id);
-    const zoomed = tabPanes.find((pane) => pane.zoomed);
-    const shown = (zoomed ? [zoomed] : tabPanes).filter((pane) => /^t[a-z0-9]+$/.test(pane.terminal ?? "")
-      && Object.hasOwn(terminalFeeds, pane.program?.key) && !pane.scroll?.from_bottom);
-    if (!shown.length) return [];
-
-    const chrome = main.content?.pane;
-    const area = inset({ x: desktop.width, y: 0, width: width - desktop.width, height: this.barY }, frame.x, frame.y);
-    const boxes = new Map();
-    if (zoomed || tabPanes.length === 1) {
-      boxes.set(shown[0].pane, area);
-    } else {
-      // Refresh split sizes for divider drags without blocking viewport reads.
-      const now = Date.now();
-      if (now >= this.splitReadAt) {
-        this.splitReadAt = Infinity;
-        void splitTrees().then((trees) => {
-          this.splitTrees = trees;
-          this.splitReadAt = Date.now() + 600;
-        });
-      }
-      splitBoxes(this.splitTrees.get(tab.id), area, chrome?.gap ?? 0, zoom, boxes);
-    }
-
-    const [padX, padY] = settings()?.terminal_padding ?? [4, 2];
-    const header = (chrome?.header?.height ?? 0) * zoom;
-    return shown.flatMap((pane) => {
-      const bounds = boxes.get(pane.pane);
-      if (!bounds) return [];
-      const border = (pane.focused ? chrome?.focus?.width ?? chrome?.border?.width : chrome?.border?.width) ?? 0;
-      const box = inset(bounds, (border + padX) * zoom, (border + padY) * zoom);
-      box.y += header;
-      box.height -= header;
-      return [{ address: pane.terminal, feed: terminalFeeds[pane.program.key], box, working: pane.status === "working" }];
-    });
   }
 
   message(u) {
