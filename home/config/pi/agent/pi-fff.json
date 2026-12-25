@@ -1,0 +1,5 @@
+{
+  "enableFsRootScanning": false,
+  "enableHomeDirScanning": false,
+  "followSymlinks": false
+}
