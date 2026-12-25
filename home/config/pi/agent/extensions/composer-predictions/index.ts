@@ -31,6 +31,11 @@ export default function composerPredictions(pi: ExtensionAPI) {
     redraw?.();
   }
 
+  function onEdit() {
+    // render() hides a completed follow-up until the draft is empty again.
+    if (ambient || !drafts.length) dismiss();
+  }
+
   function reset() {
     request = undefined;
     dismiss();
@@ -72,16 +77,17 @@ export default function composerPredictions(pi: ExtensionAPI) {
               return;
             }
           }
-          dismiss();
-          if (visible) {
-            if (keys.matches(data, "tui.input.tab")) return this.insertTextAtCursor(draft);
-            if (keys.matches(data, "app.interrupt")) return;
+          if (visible && keys.matches(data, "tui.input.tab")) {
+            dismiss();
+            return this.insertTextAtCursor(draft);
           }
+          if (visible && keys.matches(data, "app.interrupt")) return dismiss();
+          onEdit();
           super.handleInput(data);
         }
 
         override setText(text: string) {
-          if (text) dismiss();
+          if (text) onEdit();
           super.setText(text);
         }
       }
