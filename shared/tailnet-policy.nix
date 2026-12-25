@@ -66,6 +66,11 @@ in
       ip = [ "tcp:22" ];
     }
     {
+      src = [ "desktop" ];
+      dst = [ "portable" ];
+      ip = [ "tcp:22" ];
+    }
+    {
       src = [
         "portable"
         "phone"
@@ -121,6 +126,7 @@ in
     {
       src = inventory.desktop;
       accept = [
+        "portable:22"
         "tag:cumserver:80"
         "tag:cumserver:443"
       ];
