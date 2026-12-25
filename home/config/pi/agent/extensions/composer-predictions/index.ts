@@ -60,7 +60,7 @@ export default function composerPredictions(pi: ExtensionAPI) {
             (i === 0 ? cursor : " ".repeat(indent)) + ctx.ui.theme.fg("dim", part));
           if (ambient) {
             const cycle = drafts.length > 1 ? "↑↓ " + (selected + 1) + "/" + drafts.length + "  " : "";
-            const hint = cycle + "Tab edit  Esc dismiss";
+            const hint = cycle + "Tab/→ edit  Esc dismiss";
             if (visibleWidth(hint) <= space) ghost.push(" ".repeat(indent) + ctx.ui.theme.fg("muted", hint));
           }
           return [lines[0], ...ghost, ...lines.slice(2)];
@@ -77,7 +77,7 @@ export default function composerPredictions(pi: ExtensionAPI) {
               return;
             }
           }
-          if (visible && keys.matches(data, "tui.input.tab")) {
+          if (visible && (keys.matches(data, "tui.input.tab") || keys.matches(data, "tui.editor.cursorRight"))) {
             dismiss();
             return this.insertTextAtCursor(draft);
           }
