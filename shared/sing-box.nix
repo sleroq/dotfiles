@@ -82,6 +82,11 @@ in
       default = [ ];
       description = "Host-specific exact process names routed directly.";
     };
+    localDnsInterface = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Interface to use for the system DNS resolver instead of auto-detection.";
+    };
     enableIPv6 = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -173,10 +178,15 @@ in
               tls.server_name = "cloudflare-dns.com";
               detour = "proxy";
             }
-            {
-              type = "local";
-              tag = "local-dns";
-            }
+            (
+              {
+                type = "local";
+                tag = "local-dns";
+              }
+              // lib.optionalAttrs (policy.localDnsInterface != null) {
+                bind_interface = policy.localDnsInterface;
+              }
+            )
           ];
           rules = [
             (
