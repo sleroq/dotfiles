@@ -98,6 +98,7 @@ in
     # It will just not appear on screen unless a key is pressed
     loader.timeout = 0;
     loader.systemd-boot.enable = true;
+    loader.systemd-boot.configurationLimit = 5;
     loader.efi.canTouchEfiVariables = true;
   };
 
