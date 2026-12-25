@@ -1,4 +1,4 @@
-name: Cache slekek kernel
+name: Cache slekek kernel and handheld packages
 
 on:
   push:
@@ -20,7 +20,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     environment: slekek-kernel
+    strategy:
+      fail-fast: false
+      matrix:
+        packages:
+          - kernel
+          - kernel-config
+          - mesa-radv
+          - mesa-radv32
+          - mesa-radeonsi
+          - mesa-radeonsi32
+          - gamescope gamescope-wsi gamescope-wsi32 mangohud
+          - pipewire wireplumber
+          - inputplumber vpower
+          - scx-scheds cecd dmemcg-booster
     env:
+      PACKAGES: ${{ matrix.packages }}
       ATTRS: .github/scripts/slekek-kernel.nix
       CACHE: https://cache.cum.army/slekek-kernel
     steps:
@@ -28,21 +43,25 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
-      - name: Check every kernel output
+      - name: Check all package outputs
         id: cache
         run: |
-          drv=$(nix eval --raw -f "$ATTRS" kernel.drvPath)
-          nix-store -q --outputs "$drv" > "$RUNNER_TEMP/outputs"
+          read -ra packages <<< "$PACKAGES"
+          for package in "${packages[@]}"; do
+            drv=$(nix eval --raw -f "$ATTRS" "$package.drvPath")
+            nix-store -q --outputs "$drv"
+          done > "$RUNNER_TEMP/outputs"
           mapfile -t outputs < "$RUNNER_TEMP/outputs"
           if nix path-info --store "$CACHE" "${outputs[@]}"; then
             echo 'hit=true' >> "$GITHUB_OUTPUT"
           fi
-      - name: Build kernel, modules and development files
+      - name: Build all outputs
         if: steps.cache.outputs.hit != 'true'
         run: |
-          nix build -f "$ATTRS" 'kernel^*' --no-link --print-build-logs
+          read -ra packages <<< "$PACKAGES"
+          nix build -f "$ATTRS" "${packages[@]/%/^*}" --no-link --print-build-logs
           nix build -f "$ATTRS" attic-client -o "$RUNNER_TEMP/attic"
-      - name: Publish only the kernel outputs
+      - name: Publish only the selected outputs
         if: steps.cache.outputs.hit != 'true'
         env:
           ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
