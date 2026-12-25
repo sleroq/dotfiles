@@ -1,0 +1,60 @@
+name: Cache slekek kernel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - flake.lock
+      - .github/scripts/slekek-kernel.nix
+      - .github/workflows/slekek-kernel.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: slekek-kernel
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    environment: slekek-kernel
+    env:
+      ATTRS: .github/scripts/slekek-kernel.nix
+      CACHE: https://cache.cum.army/slekek-kernel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - name: Check every kernel output
+        id: cache
+        run: |
+          drv=$(nix eval --raw -f "$ATTRS" kernel.drvPath)
+          nix-store -q --outputs "$drv" > "$RUNNER_TEMP/outputs"
+          mapfile -t outputs < "$RUNNER_TEMP/outputs"
+          if nix path-info --store "$CACHE" "${outputs[@]}"; then
+            echo 'hit=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build kernel, modules and development files
+        if: steps.cache.outputs.hit != 'true'
+        run: |
+          nix build -f "$ATTRS" 'kernel^*' --no-link --print-build-logs
+          nix build -f "$ATTRS" attic-client -o "$RUNNER_TEMP/attic"
+      - name: Publish only the kernel outputs
+        if: steps.cache.outputs.hit != 'true'
+        env:
+          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+        run: |
+          umask 077
+          XDG_CONFIG_HOME=$(mktemp -d)
+          export XDG_CONFIG_HOME
+          trap 'rm -rf "$XDG_CONFIG_HOME"' EXIT
+          mkdir "$XDG_CONFIG_HOME/attic"
+          printf '[servers.ci]\nendpoint = "https://cache.cum.army/"\ntoken = "%s"\n' \
+            "${ATTIC_TOKEN:?}" > "$XDG_CONFIG_HOME/attic/config.toml"
+          unset ATTIC_TOKEN
+          mapfile -t outputs < "$RUNNER_TEMP/outputs"
+          "$RUNNER_TEMP/attic/bin/attic" push --no-closure ci:slekek-kernel "${outputs[@]}"
+          nix path-info --refresh --store "$CACHE" "${outputs[@]}"
