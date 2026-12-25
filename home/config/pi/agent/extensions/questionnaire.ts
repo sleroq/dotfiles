@@ -417,7 +417,7 @@ export default function questionnaire(pi: ExtensionAPI) {
 					},
 					handleInput,
 				};
-			});
+			}, { blocked: { kind: "question", message: "Waiting for your answer" } });
 
 			if (result.cancelled) {
 				return {
