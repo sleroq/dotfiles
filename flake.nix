@@ -4,7 +4,7 @@
   inputs = {
     # these should not be used for any system and just for building. but I'm not verifying that anywhere
     nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz";
-    tuwunel.url = "github:matrix-construct/tuwunel/v2.1.0";
+    tuwunel.url = "github:matrix-construct/tuwunel/v2.1.1";
     flake-parts.url = "github:hercules-ci/flake-parts";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
 
@@ -39,7 +39,7 @@
     nixpkgs-interplanetary.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz";
     nixpkgs-cumserver.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz";
     nixpkgs-roundy.url = "github:NixOS/nixpkgs/nixos-26.05";
-    nixpkgs-div.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-div.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-portable.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz";
     nixpkgs-slekek.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz";
 
@@ -67,7 +67,7 @@
     home-manager-cumserver.inputs.nixpkgs.follows = "nixpkgs-cumserver";
 
     pi.url = "github:earendil-works/pi/main";
-    pi-div.url = "github:earendil-works/pi/v1.10.0";
+    pi-div.url = "github:earendil-works/pi/v1.11.0";
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     # HM-related inputs used by home modules
@@ -120,7 +120,7 @@
 
     kopoka.url = "github:sleroq/kopoka";
 
-    slusha.url = "github:sleroq/slusha/bun-pi-durable";
+    slusha.url = "github:sleroq/slusha/master";
 
     spoiler-images.url = "github:sleroq/spoiler-images";
     spoiler-images.inputs.nixpkgs.follows = "nixpkgs-cumserver";

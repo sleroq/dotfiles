@@ -1,7 +1,7 @@
 {
   pkgs,
   agent-jobs,
-  gvisor ? pkgs.callPackage ../packages/gvisor-pty-fix.nix { },
+  gvisor ? pkgs.gvisor,
 }:
 let
   fixture = pkgs.buildGoModule {

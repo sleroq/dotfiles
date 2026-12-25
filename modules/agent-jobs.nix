@@ -198,7 +198,7 @@ in
     };
     gvisorPackage = mkOption {
       type = types.package;
-      default = pkgs.callPackage ../packages/gvisor-pty-fix.nix { };
+      default = pkgs.gvisor;
       description = "gVisor runtime used by the agent sandboxes.";
     };
     image = mkOption {

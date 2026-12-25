@@ -34,6 +34,15 @@ in
   config = lib.mkIf cfg.enable {
     services.koito = {
       enable = true;
+      # CVE-2026-72591: accept file uploads only for album and artist replacements.
+      package = pkgs.koito.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace engine/handlers/replace_image.go             --replace-fail 'fileUrl := r.FormValue("image_url")' 'fileUrl := ""'
+        '';
+        meta = old.meta // {
+          knownVulnerabilities = lib.remove "CVE-2026-72591" old.meta.knownVulnerabilities;
+        };
+      });
       environment = {
         KOITO_LOGIN_GATE = "false";
       }

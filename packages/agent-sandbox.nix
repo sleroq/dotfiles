@@ -87,7 +87,7 @@ let
           command = "npx";
           args = [
             "-y"
-            "exa-mcp-server@3.5.2"
+            "exa-mcp-server@3.7.0"
           ];
           env = {
             EXA_API_KEY = "\${EXA_API_KEY}";

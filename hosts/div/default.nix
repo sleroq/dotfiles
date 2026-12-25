@@ -68,9 +68,7 @@ in
     };
   };
 
-  services.journald.extraConfig = ''
-    SystemMaxUse=500M
-  '';
+  services.journald.settings.Journal.SystemMaxUse = "500M";
 
   services.alloy = {
     enable = true;
@@ -117,10 +115,10 @@ in
   services.avahi = {
     enable = true;
     nssmdns4 = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      workstation = true;
+    settings.publish = {
+      disable-publishing = false;
+      publish-addresses = true;
+      publish-workstation = true;
     };
   };
 
@@ -193,7 +191,12 @@ in
   };
 
   virtualisation = {
-    containers.registries.insecure = [ "div.tail104b6.ts.net:5000" ];
+    containers.registries.settings.registry = [
+      {
+        location = "div.tail104b6.ts.net:5000";
+        insecure = true;
+      }
+    ];
     podman = {
       enable = true;
       dockerCompat = false;
@@ -202,7 +205,7 @@ in
     };
     oci-containers.backend = "podman";
     oci-containers.containers.prometheus-podman-exporter = {
-      image = "quay.io/navidys/prometheus-podman-exporter:v2.0.0";
+      image = "quay.io/navidys/prometheus-podman-exporter:v2.1.0@sha256:37a5b9abd9cbc125cea26eac6b736f9d08a13ba39632fa5e711c847872c483d5";
       autoStart = true;
       ports = [ "${divAddress}:9882:9882" ];
       volumes = [
