@@ -13,6 +13,12 @@ in
     ./hardware-configuration.nix
   ];
 
+  # This host builds slekek; CI publishes its Valve kernel to Attic.
+  nix.settings = {
+    extra-substituters = [ "https://cache.cum.army/slekek-kernel" ];
+    extra-trusted-public-keys = [ "slekek-kernel:sC+/f1bkAcirDtu1igqzZYJYrYbXNOO/7dxWQuxYcN4=" ];
+  };
+
   # The generated disk-swap UUID no longer exists; use the shared zram swap.
   swapDevices = lib.mkForce [ ];
 
