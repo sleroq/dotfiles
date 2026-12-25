@@ -7,6 +7,7 @@ upstream.override (previous: {
     patches = [
       ./patches/pi-no-cwd-context.patch
       ./patches/pi-share-omit-tool-results.patch
+      ./patches/pi-codemode-errors.patch
     ];
   };
 })

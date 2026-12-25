@@ -1,0 +1,149 @@
+diff --git a/packages/codemode/src/runtime/prelude-source.ts b/packages/codemode/src/runtime/prelude-source.ts
+index 8710288ed..f21d097de 100644
+--- a/packages/codemode/src/runtime/prelude-source.ts
++++ b/packages/codemode/src/runtime/prelude-source.ts
+@@ -162,6 +162,26 @@ export const PRELUDE_SOURCE: string = `(function (bridge, toolsJson, globalsJson
+ 		return value === undefined ? undefined : stringify(value);
+ 	}
+ 
++	// Only script output expands errors. Tool arguments and store values still use ordinary JSON.
++	function stringifyOutput(value) {
++		const path = [];
++		return stringify(value, function (key, item) {
++			// JSON calls toJSON before the replacer. Recover errors without invoking getters twice.
++			const original = Object.getOwnPropertyDescriptor(this, key)?.value;
++			if (original instanceof ErrorCtor) item = original;
++			if (item === null || typeof item !== "object") return item;
++
++			// The replacer's this is the parent after replacement. Only cut cycles under an
++			// error; ordinary circular data must still throw, and siblings may share a value.
++			while (path.length && path.at(-1).parent !== this) path.pop();
++			if (path.some((entry) => entry.item === item) && path.some((entry) => entry.error)) return "[Circular]";
++			const error = item instanceof ErrorCtor;
++			const parent = error ? { name: item.name, message: item.message, cause: item.cause, ...item } : item;
++			path.push({ item, parent, error });
++			return parent;
++		});
++	}
++
+ 	// QuickJS stacks list frames only. Prefix "Name: message" like V8 so the
+ 	// text reads the same as a Node error, and drop this prelude's frames.
+ 	// A script that declares a global's name (const api = await api(...)) hides the global from its first line, and
+@@ -184,13 +204,17 @@ export const PRELUDE_SOURCE: string = `(function (bridge, toolsJson, globalsJson
+ 	}
+ 
+ 	function format(value) {
+-		if (typeof value === "string") return value;
+-		if (value instanceof ErrorCtor) return errorText(value);
+-		// JSON.stringify turns NaN and Infinity into "null".
+-		if (typeof value === "number") return String(value);
++		if (value instanceof ErrorCtor) {
++			const stack = errorText(value);
++			if (!("cause" in value) && !Object.keys(value).length) return stack;
++			try {
++				return stack + "\\n" + stringifyOutput(value);
++			} catch {
++				return stack;
++			}
++		}
+ 		try {
+-			const json = stringify(value);
+-			return json === undefined ? String(value) : json;
++			return outputText(value);
+ 		} catch {
+ 			return String(value);
+ 		}
+@@ -414,7 +438,7 @@ export const PRELUDE_SOURCE: string = `(function (bridge, toolsJson, globalsJson
+ 		if (value === undefined || value === null || typeof value !== "object" && typeof value !== "function") {
+ 			return String(value);
+ 		}
+-		const json = stringify(value);
++		const json = stringifyOutput(value);
+ 		return json === undefined ? String(value) : json;
+ 	}
+ 
+@@ -549,7 +573,7 @@ export const PRELUDE_SOURCE: string = `(function (bridge, toolsJson, globalsJson
+ 				(value) => {
+ 					let json;
+ 					try {
+-						json = serialize(value);
++						json = stringifyOutput(value);
+ 					} catch (error) {
+ 						done(false, describeError(error));
+ 						return;
+diff --git a/packages/codemode/test/sandbox.test.ts b/packages/codemode/test/sandbox.test.ts
+index 3deced239..36b048c07 100644
+--- a/packages/codemode/test/sandbox.test.ts
++++ b/packages/codemode/test/sandbox.test.ts
+@@ -156,6 +156,54 @@ describe.each(Object.keys(BACKENDS))("%s backend", (name) => {
+ 			});
+ 		});
+ 
++		it("preserves rejected tool errors in allSettled output and return values", async () => {
++			const sandbox = createSandbox([{ name: "fail", execute: () => Promise.reject(new Error("tool failed")) }]);
++			const result = await sandbox.execute(`
++				const results = await Promise.allSettled([tools.fail({})]);
++				text(results);
++				console.warn(results);
++				return results;
++			`);
++			const value = [{ status: "rejected", reason: { name: "Error", message: "tool failed" } }];
++			expect(result).toMatchObject({
++				ok: true,
++				value,
++				output: [
++					{ type: "text", text: JSON.stringify(value) },
++					{ type: "text", text: JSON.stringify(value), console: true },
++				],
++			});
++		});
++
++		it("includes error causes and properties without mistaking shared references for cycles", async () => {
++			const result = await createSandbox().execute(`
++				const cause = new TypeError("invalid");
++				const error = new Error("failed", { cause });
++				error.code = "INVALID";
++				error.toJSON = () => ({});
++				cause.parent = error;
++				text(error);
++				console.error(error);
++				text({ errors: [error, error], custom: { toJSON() { return 42; } } });
++				return error;
++			`);
++			const value = {
++				name: "Error",
++				message: "failed",
++				cause: { name: "TypeError", message: "invalid", parent: "[Circular]" },
++				code: "INVALID",
++			};
++			expect(result).toMatchObject({
++				ok: true,
++				value,
++				output: [
++					{ type: "text", text: JSON.stringify(value) },
++					{ type: "text", text: expect.stringMatching(/^Error: failed[\s\S]*INVALID/), console: true },
++					{ type: "text", text: JSON.stringify({ errors: [value, value], custom: 42 }) },
++				],
++			});
++		});
++
+ 		// #11901
+ 		it("prints non-finite numbers in console output and thrown values like text()", async () => {
+ 			const sandbox = createSandbox();
+diff --git a/packages/coding-agent/src/extensions/codemode/tool.ts b/packages/coding-agent/src/extensions/codemode/tool.ts
+index f857bebd5..86417ca69 100644
+--- a/packages/coding-agent/src/extensions/codemode/tool.ts
++++ b/packages/coding-agent/src/extensions/codemode/tool.ts
+@@ -128,7 +128,11 @@ export const CODEMODE_DOCS_PATH = join(getDocsPath(), "codemode.md");
+ 
+ /** The fixed part of the description; the details live in {@link CODEMODE_DOCS_PATH}. */
+ function describeScripts(models: boolean): string {
+-	const reference = `When a script does not work as described: ${CODEMODE_DOCS_PATH}.`;
++	const reference = [
++		"Use store() for plain JSON data, not function strings for eval(load(...)). Define helpers inline.",
++		"For multiline or SSH commands in tools.bash, pass scripts on stdin via a quoted heredoc instead of nesting quotes.",
++		`When a script does not work as described: ${CODEMODE_DOCS_PATH}.`,
++	].join("\n");
+ 	return models
+ 		? `${CODEMODE_DESCRIPTION}\n\`models\`: classifiers and image generation, described in the same file. ${reference}`
+ 		: `${CODEMODE_DESCRIPTION}\n${reference}`;
