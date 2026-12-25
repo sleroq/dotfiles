@@ -123,6 +123,15 @@ in
           }
         '';
 
+        "reactor.cum.army".extraConfig = ''
+          handle /v1/reactor {
+            reverse_proxy 127.0.0.1:8788
+          }
+          handle {
+            respond 404
+          }
+        '';
+
         "edge.cum.army" = {
           extraConfig = ''
             root * ${inputs'.cum-army.packages.default}

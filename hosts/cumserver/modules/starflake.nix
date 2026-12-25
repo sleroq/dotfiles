@@ -61,7 +61,7 @@
 
       reactor = {
         source = {
-          url = "github:sleroq/reactor/feat/stats-and-channel-reactions";
+          url = "github:sleroq/reactor/main";
           package = "default";
         };
         initialPackage = inputs'.reactor.packages.default;
@@ -73,6 +73,7 @@
           environment = {
             REACTOR_SESSION_DIR = "/var/lib/reactor";
             REACTOR_HEALTH_ADDR = "127.0.0.1:2114";
+            REACTOR_STATS_ADDR = "127.0.0.1:8788";
           };
           environmentFiles = [ config.age.secrets.reactorEnv.path ];
         };
