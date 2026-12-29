@@ -74,6 +74,23 @@ in
   "secrets/ruRelayMetricsCaddyAuth" = {
     publicKeys = commonPublicKeys ++ [ cumserver ];
   };
+  "secrets/cumcraftRepoPassword.age".publicKeys = [
+    interplanetary
+    interplanetaryStateKey
+    slekek
+  ];
+  "secrets/cumcraftRestEnv.age".publicKeys = [
+    interplanetary
+    slekek
+  ];
+  "secrets/cumcraftHtpasswd.age".publicKeys = [
+    interplanetary
+    interplanetaryStateKey
+  ];
+  "secrets/cumcraftArchivePassword.age".publicKeys = [
+    interplanetary
+    interplanetaryStateKey
+  ];
   "secrets/slekekMetricsPassword" = {
     publicKeys = commonPublicKeys ++ [ slekek ];
   };

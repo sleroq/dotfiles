@@ -11,6 +11,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
+    ./cumcraft-backup.nix
   ];
 
   # This host builds slekek; CI publishes its Valve kernel to Attic.
@@ -213,7 +214,6 @@ in
 
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDSh54pu9bAH8DFBKPtswFJzevCft+gHZStJQ0trYGoj sleroq@cum.army"
-      ''restrict,command="internal-sftp" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBo48diDWFntgGJ1QrIUw0BGDwIxWZNDqASqymYG+URg slekek-minecraft-backup''
     ];
   };
 
@@ -231,6 +231,12 @@ in
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
+      # The old backup key is also in the desktop user's ~/.ssh/authorized_keys.
+      RevokedKeys = toString (
+        pkgs.writeText "revoked-ssh-keys" ''
+          ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBo48diDWFntgGJ1QrIUw0BGDwIxWZNDqASqymYG+URg slekek-minecraft-backup
+        ''
+      );
     };
   };
 

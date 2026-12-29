@@ -8,6 +8,7 @@
 }:
 let
   cfg = config.slekek;
+  tailnet = import ../../shared/secrets/tailnet.nix;
   authorizedKeys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDSh54pu9bAH8DFBKPtswFJzevCft+gHZStJQ0trYGoj sleroq@cum.army"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK72BBTnP5Os5ZQfS1BuigNzWMqNFl7lgUH4CJq1bl9P cantundo@pm.me"
@@ -253,25 +254,17 @@ in
           file = ../cumserver/secrets/cumcraftEasyAuthPassword;
           owner = "minecraft";
         };
-        resticMinecraftPassword = {
-          owner = "minecraft";
-          group = "minecraft";
-          file = ../cumserver/secrets/resticMinecraftPassword;
+        cumcraftRepoPassword = {
+          file = ../../shared/secrets/cumcraftRepoPassword.age;
+          owner = "cumcraft-backup";
         };
-        resticDesktopSshKey = {
-          owner = "minecraft";
-          group = "minecraft";
-          mode = "0400";
-          file = ./secrets/resticDesktopSshKey.age;
-        };
+        cumcraftRestEnv.file = ../../shared/secrets/cumcraftRestEnv.age;
       };
 
-      programs.ssh.knownHosts."sleroq-interplanetary" = {
-        hostNames = [
-          "sleroq-interplanetary.tail104b6.ts.net"
-          "100.82.25.59"
-        ];
-        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA9Y+/pLBhAfjo/qKZqn7rTl4X3MBMdOuwW4sYo9pNi0";
+      users.groups.cumcraft-backup = { };
+      users.users.cumcraft-backup = {
+        isSystemUser = true;
+        group = "cumcraft-backup";
       };
 
       services.cumcraft = {
@@ -316,24 +309,97 @@ in
         restartTriggers = [ config.age.secrets.cumcraftEasyAuthPassword.file ];
         serviceConfig = {
           TimeoutStopSec = lib.mkForce "120s";
+          # Leave 4 GiB above the heap for native memory and cache. Swap is RAM-backed.
           MemoryLow = "8G";
+          MemoryMax = "12G";
+          MemorySwapMax = "1G";
+          TasksMax = 2048;
+          NoNewPrivileges = true;
+          ProtectSystem = "strict";
+          ReadWritePaths = [ "/srv/minecraft/cum" ];
+          # FRP, Alloy and local RCON use loopback. Keep public HTTPS for Mojang and skins.
+          IPAddressDeny = [
+            "10.0.0.0/8"
+            "172.16.0.0/12"
+            "192.168.0.0/16"
+            "100.64.0.0/10"
+            "link-local"
+            "multicast"
+            "fc00::/7"
+          ];
+          # Tailscale's local DNS proxies, not individual peers.
+          IPAddressAllow = [
+            "100.100.100.100/32"
+            "fd7a:115c:a1e0::53/128"
+          ];
         };
       };
 
+      # Java also creates owner-only files. Refresh read ACLs as the game owner,
+      # without giving Restic group write access or DAC override privileges.
+      systemd.services.cumcraft-backup-access = {
+        serviceConfig = {
+          Type = "oneshot";
+          User = "minecraft";
+          ExecStart = [
+            "${pkgs.acl}/bin/setfacl -m u:cumcraft-backup:x /srv/minecraft"
+            "${pkgs.acl}/bin/setfacl -R -P -m u:cumcraft-backup:rX /srv/minecraft/cum"
+          ];
+        };
+      };
+      systemd.services.restic-backups-minecraft = {
+        onSuccess = [ "cumcraft-backup-freshness.service" ];
+        serviceConfig = {
+          # Bound the oneshot even if the desktop goes offline mid-upload.
+          # ExecStopPost still resumes saves on timeout or a failed backup.
+          TimeoutStartSec = "2h";
+          StateDirectory = "cumcraft-backup";
+          StateDirectoryMode = "0700";
+          ExecStartPost = "${pkgs.coreutils}/bin/touch /var/lib/cumcraft-backup/last-success";
+          # Wait for the repository before suspending saves. The flush replaces
+          # level.dat with a mode-0600 file, so refresh ACLs only afterwards.
+          ExecStart = lib.mkBefore [
+            (pkgs.writeShellScript "cumcraft-save" ''
+              if systemctl is-active --quiet minecraft-server-cum.service; then
+                touch "$RUNTIME_DIRECTORY/saves-paused" || exit 1
+                ${pkgs.coreutils}/bin/timeout 120s ${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 25576 -p localbackup "save-off" "save-all flush"
+              fi
+            '')
+            "+${pkgs.systemd}/bin/systemctl start cumcraft-backup-access.service"
+          ];
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          NoNewPrivileges = true;
+          UMask = "0077";
+        };
+      };
+
+      # Alloy reports failed units to Grafana's host-systemd-failed alert.
+      systemd.services.cumcraft-backup-freshness = {
+        description = "Check for a successful Minecraft backup in the last 36 hours";
+        startAt = "hourly";
+        serviceConfig = {
+          Type = "oneshot";
+          User = "cumcraft-backup";
+          ProtectSystem = "strict";
+          PrivateNetwork = true;
+          NoNewPrivileges = true;
+        };
+        script = ''
+          stamp=/var/lib/cumcraft-backup/last-success
+          if [[ ! -f $stamp ]] || (( $(date +%s) - $(stat -c %Y "$stamp") >= 36 * 3600 )); then
+            echo "No successful Minecraft backup in the last 36 hours" >&2
+            exit 1
+          fi
+        '';
+      };
+
       services.restic.backups.minecraft = {
-        user = "minecraft";
-        repository = "sftp:sleroq@sleroq-interplanetary.tail104b6.ts.net:/home/sleroq/backups/cumcraft-restic";
-        passwordFile = config.age.secrets.resticMinecraftPassword.path;
-        extraOptions = [
-          "sftp.args='-i ${config.age.secrets.resticDesktopSshKey.path} -o BatchMode=yes -o IdentitiesOnly=yes'"
-        ];
+        user = "cumcraft-backup";
+        repository = "rest:http://${tailnet.desktop}:8040/cumcraft/";
+        passwordFile = config.age.secrets.cumcraftRepoPassword.path;
+        environmentFile = config.age.secrets.cumcraftRestEnv.path;
         initialize = true;
-        pruneOpts = [
-          "--keep-tag pre-create-keep-through-2027-01-02"
-          "--keep-daily 7"
-          "--keep-weekly 4"
-          "--keep-monthly 4"
-        ];
         paths = [ "/srv/minecraft/cum" ];
         exclude = [
           "logs"
@@ -348,17 +414,9 @@ in
           Persistent = true;
           RandomizedDelaySec = "1h";
         };
-        backupPrepareCommand = ''
-          set +e
-          if systemctl is-active --quiet minecraft-server-cum.service; then
-            ${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 25576 -p localbackup "save-off" || true
-            ${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 25576 -p localbackup "save-all flush" || true
-          fi
-        '';
         backupCleanupCommand = ''
-          set +e
-          if systemctl is-active --quiet minecraft-server-cum.service; then
-            ${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 25576 -p localbackup "save-on" || true
+          if [ -f "$RUNTIME_DIRECTORY/saves-paused" ] && systemctl is-active --quiet minecraft-server-cum.service; then
+            ${pkgs.coreutils}/bin/timeout 30s ${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 25576 -p localbackup "save-on"
           fi
         '';
       };
