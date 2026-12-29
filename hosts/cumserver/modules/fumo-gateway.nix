@@ -1,10 +1,13 @@
 {
   config,
   inputs,
+  lib,
+  pkgs,
   ...
 }:
 let
   cfg = config.services.fumo-gateway;
+  metricsDir = "/run/fumo-gateway-metrics";
 in
 {
   imports = [ inputs.fumo-gateway.nixosModules.default ];
@@ -62,8 +65,43 @@ in
     serviceConfig.StateDirectoryMode = "0700";
   };
 
+  # Only the gateway user needs the admin secret. Node exporter reads the snapshot.
+  services.prometheus.exporters.node.extraFlags = lib.mkIf config.cumserver.monitoring.enable [
+    "--collector.textfile.directory=${metricsDir}"
+  ];
+  systemd.services.fumo-gateway-metrics = lib.mkIf config.cumserver.monitoring.enable {
+    description = "Collect Fumo usage for node exporter";
+    after = [ "starflake-app-fumo-gateway.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      User = "fumo-gateway";
+      Group = "node-exporter";
+      EnvironmentFile = cfg.environmentFile;
+      RuntimeDirectory = "fumo-gateway-metrics";
+      RuntimeDirectoryMode = "0750";
+      RuntimeDirectoryPreserve = "yes";
+      UMask = "0027";
+    };
+    script = ''
+      set -euo pipefail
+      cd "${metricsDir}"
+      printf 'Authorization: Bearer %s\n' "$FUMO_ADMIN_KEY" |
+        ${lib.getExe pkgs.curl} --disable --fail --silent --show-error --max-time 10 \
+          --noproxy '*' --header @- http://127.0.0.1:8318/admin/api/metrics > usage.tmp
+      mv usage.tmp usage.prom
+    '';
+  };
+  systemd.timers.fumo-gateway-metrics = lib.mkIf config.cumserver.monitoring.enable {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "30s";
+      OnUnitActiveSec = "30s";
+      AccuracySec = "1s";
+    };
+  };
+
   services.caddy.virtualHosts."fumo.cum.army".extraConfig = ''
-    @inference path /v1/models /v1/responses
+    @inference path /v1/models /v1/responses /v1/usage
     handle @inference {
       reverse_proxy 127.0.0.1:8318 {
         flush_interval -1

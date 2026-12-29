@@ -1,0 +1,861 @@
+{
+  "uid": "fumo-gateway",
+  "title": "Fumo Gateway",
+  "description": "Client usage from Fumo. Top counters estimate activity in the selected range. The table shows stored totals, including the first observation of each model.",
+  "tags": [
+    "fumo",
+    "llm"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "client",
+        "label": "Client",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus1"
+        },
+        "query": {
+          "query": "label_values(fumo_requests_total{job=\"node\",node_type=\"local\"}, client)",
+          "refId": "StandardVariableQuery"
+        },
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "upstream",
+        "label": "Upstream",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus1"
+        },
+        "query": {
+          "query": "label_values(fumo_requests_total{job=\"node\",node_type=\"local\"}, upstream)",
+          "refId": "StandardVariableQuery"
+        },
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "model",
+        "label": "Model",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "Prometheus1"
+        },
+        "query": {
+          "query": "label_values(fumo_requests_total{job=\"node\",node_type=\"local\"}, model)",
+          "refId": "StandardVariableQuery"
+        },
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Snapshot age",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max(node_textfile_mtime_seconds{job=\"node\",node_type=\"local\",file=\"/run/fumo-gateway-metrics/usage.prom\"})",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Age of the last successful gateway export. Updated every 30 seconds; scraped every minute.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Not scraped",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 120
+              },
+              {
+                "color": "red",
+                "value": 180
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Requests",
+      "type": "stat",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(fumo_requests_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Estimated increase over the selected time range. Requires at least two samples per series.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Failed",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(fumo_failures_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Estimated increase over the selected time range. Requires at least two samples per series.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Input tokens",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(fumo_input_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Estimated increase over the selected time range. Requires at least two samples per series.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Output tokens",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(fumo_output_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Estimated increase over the selected time range. Requires at least two samples per series.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 6,
+      "title": "No token report",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(fumo_missing_usage_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Estimated increase over the selected time range. Requires at least two samples per series.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Usage by client · all time",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (client) (fumo_requests_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (client) (fumo_failures_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (client) (fumo_missing_usage_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "sum by (client) (fumo_input_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "sum by (client) (fumo_cached_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "F",
+          "expr": "sum by (client) (fumo_output_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "G",
+          "expr": "sum by (client) (fumo_reasoning_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Latest stored totals at the end of the selected range. Cached tokens are part of input, and reasoning tokens are part of output. No report includes failures without a token report.",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "client": "Client",
+              "Value #A": "Requests",
+              "Value #B": "Failed",
+              "Value #C": "No report",
+              "Value #D": "Input",
+              "Value #E": "Cached",
+              "Value #F": "Output",
+              "Value #G": "Reasoning"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Requests",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "title": "Requests per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (client) (rate(fumo_requests_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{client}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Failures per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (client) (rate(fumo_failures_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{client}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Input tokens per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (client) (rate(fumo_input_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{client}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Output tokens per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (client) (rate(fumo_output_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{client}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Cached input tokens per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (client) (rate(fumo_cached_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{client}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Reasoning tokens per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (client) (rate(fumo_reasoning_tokens_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{client}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Requests per minute by model",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (upstream, model) (rate(fumo_requests_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{upstream}}/{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Requests without token reports per minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus1"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (client) (rate(fumo_missing_usage_total{job=\"node\",node_type=\"local\",client=~\"${client:regex}\",upstream=~\"${upstream:regex}\",model=~\"${model:regex}\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{client}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}
