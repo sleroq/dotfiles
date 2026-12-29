@@ -209,8 +209,22 @@ index f7031dd..988dd6b 100644
  	switch (event->state) {
  	case WL_POINTER_BUTTON_STATE_PRESSED:
  		cursor_mode = CurPressed;
-@@ -867,6 +927,8 @@ cleanupmon(struct wl_listener *listener, void *data)
- 	wlr_scene_output_destroy(m->scene_output);
+@@ -850,6 +910,10 @@ cleanupmon(struct wl_listener *listener, void *data)
+ 	wl_list_for_each_safe(ipc_output, ipc_output_tmp, &m->dwl_ipc_outputs, link)
+ 		wl_resource_destroy(ipc_output->resource);
+ 
++	/* Layer unmaps and layout changes can expose hidden surfaces. Don't let
++	 * them enter an output whose destroy signal is already being emitted. */
++	wlr_scene_output_destroy(m->scene_output);
++
+ 	/* m->layers[i] are intentionally not unlinked */
+ 	for (i = 0; i < LENGTH(m->layers); i++) {
+ 		wl_list_for_each_safe(l, tmp, &m->layers[i], link)
+@@ -864,9 +928,10 @@ cleanupmon(struct wl_listener *listener, void *data)
+ 		destroylocksurface(&m->destroy_lock_surface, NULL);
+ 	m->wlr_output->data = NULL;
+ 	wlr_output_layout_remove(output_layout, m->wlr_output);
+-	wlr_scene_output_destroy(m->scene_output);
  
  	closemon(m);
 +	group_tabs_destroy(m); /* Layer unmaps and closemon can still call arrange(m). */

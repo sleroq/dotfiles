@@ -4,6 +4,7 @@
 #include "dwl.c"
 #undef main
 #include <assert.h>
+#include <sys/socket.h>
 #include <wlr/backend/headless.h>
 #include <wlr/render/pass.h>
 
@@ -328,6 +329,11 @@ remove_grouped_output(void)
 	Client c = {.type = X11, .surface.xwayland = &surface, .tags = 1};
 	struct wl_listener strip = {.notify = check_decoration_destroy};
 	struct wl_listener dim = {.notify = check_decoration_destroy};
+	struct wlr_backend *headless;
+	struct wlr_surface hidden = {0};
+	struct wlr_scene_surface *view;
+	struct wl_client *client;
+	int sockets[2];
 
 	if (setenv("WLR_BACKENDS", "headless", 1) ||
 			setenv("WLR_HEADLESS_OUTPUTS", "1", 1) ||
@@ -345,11 +351,45 @@ remove_grouped_output(void)
 	wl_signal_add(&selmon->strips[0].scene->node.events.destroy, &strip);
 	wl_signal_add(&selmon->overlay_dim->node.events.destroy, &dim);
 
+	/* A surface first mapped behind the lock has never entered this output.
+	 * Removing the last monitor shrinks locked_bg, exposing that surface. */
+	wlr_scene_node_set_enabled(&locked_bg->node, true);
+	assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
+	client = wl_client_create(dpy, sockets[0]);
+	assert(client);
+	hidden.resource = wl_resource_create(client, &wl_surface_interface, 1, 0);
+	assert(hidden.resource);
+	wl_list_init(&hidden.current_outputs);
+	wl_signal_init(&hidden.events.destroy);
+	wl_signal_init(&hidden.events.commit);
+	wlr_addon_set_init(&hidden.addons);
+	pixman_region32_init(&hidden.opaque_region);
+	view = wlr_scene_surface_create(layers[LyrTile], &hidden);
+	assert(view);
+	wlr_scene_buffer_set_buffer(view->buffer, selmon->strips[0].scene->buffer);
+	assert(wl_list_empty(&hidden.current_outputs));
+
+	headless = selmon->wlr_output->backend;
 	wlr_output_destroy(selmon->wlr_output);
 	assert(!c.mon && !selmon && wl_list_empty(&mons));
+	assert(wl_list_empty(&hidden.current_outputs));
+	wl_list_remove(&c.link);
+
+	/* The surface should stay hidden until unlock on the new monitor. */
+	assert(wlr_headless_add_output(headless, 1280, 720));
+	assert(selmon && !view->buffer->primary_output);
+	wlr_scene_node_set_enabled(&locked_bg->node, false);
+	assert(view->buffer->primary_output == selmon->scene_output);
+	assert(wl_list_length(&hidden.current_outputs) == 1);
+	wlr_surface_send_leave(&hidden, selmon->wlr_output);
+	assert(wl_list_empty(&hidden.current_outputs));
+	wl_signal_emit_mutable(&hidden.events.destroy, &hidden);
+	pixman_region32_fini(&hidden.opaque_region);
+	wlr_addon_set_finish(&hidden.addons);
+	wl_client_destroy(client);
+	close(sockets[1]);
 	assert(wl_list_empty(&layers[LyrTile]->children));
 	assert(wl_list_empty(&layers[LyrSpecial]->children));
-	wl_list_remove(&c.link);
 	cleanup();
 }
 

@@ -6,8 +6,8 @@ binary=$(mktemp)
 trap 'rm -f "$binary"' EXIT HUP INT TERM
 cc -I"$source_dir" -DWLR_USE_UNSTABLE -D_POSIX_C_SOURCE=200809L \
   -DXWAYLAND -DVERSION='"boundary-test"' \
-  $(pkg-config --cflags libdrm pangocairo wlroots-0.20 wayland-server xkbcommon libinput xcb xcb-icccm) \
+  $(pkg-config --cflags libdrm pangocairo pixman-1 wlroots-0.20 wayland-server xkbcommon libinput xcb xcb-icccm) \
   "$test_dir/boundaries.c" "$source_dir/dwl-ipc-unstable-v2-protocol.c" \
-  $(pkg-config --libs libdrm pangocairo wlroots-0.20 wayland-server xkbcommon libinput xcb xcb-icccm) \
+  $(pkg-config --libs libdrm pangocairo pixman-1 wlroots-0.20 wayland-server xkbcommon libinput xcb xcb-icccm) \
   -lm -o "$binary"
 "$binary"
