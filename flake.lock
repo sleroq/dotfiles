@@ -1085,11 +1085,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1798535699,
-        "narHash": "sha256-iG5wh5oWK2innWQi9dCB9n8wB1KlAJldlXuq+EUTwM4=",
+        "lastModified": 1798536137,
+        "narHash": "sha256-WvqveD9aciMr9eQnR1zU6hrbiIHm9TPXhljWbnUQ1lc=",
         "owner": "sleroq",
         "repo": "fumo-gateway",
-        "rev": "8eec21b2a3b70f9af278aeb7e1730578bac2d9cc",
+        "rev": "72969d4c18db069a138c91ce31003bc2d9a02b4e",
         "type": "github"
       },
       "original": {
