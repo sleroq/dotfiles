@@ -349,7 +349,14 @@ in
       };
       systemd.services.restic-backups-minecraft = {
         onSuccess = [ "cumcraft-backup-freshness.service" ];
+        # Minecraft can replace owner-only files even after save-off. On an
+        # incomplete snapshot (Restic exit 3), repeat the flush and ACL refresh
+        # once. The second pass can reuse the data already uploaded.
+        startLimitIntervalSec = 5 * 3600; # Covers two full backup timeouts.
+        startLimitBurst = 2;
         serviceConfig = {
+          RestartForceExitStatus = "3";
+          RestartSec = "10s";
           # Bound the oneshot even if the desktop goes offline mid-upload.
           # ExecStopPost still resumes saves on timeout or a failed backup.
           TimeoutStartSec = "2h";
@@ -405,9 +412,23 @@ in
           "logs"
           "crash-reports"
           "hs_err_pid*.log"
-          "**/DistantHorizons.sqlite"
+          # Generated map data, including SQLite WAL and shared memory files.
+          "**/DistantHorizons.sqlite*"
           "**/vss-lod"
-          "/srv/minecraft/cum/bluemap"
+        ]
+        ++ map (path: "/srv/minecraft/cum/${path}") [
+          "bluemap"
+          "cache"
+          "libraries"
+          "versions"
+          ".fabric/processedMods"
+          ".lss/sqlite-runtime"
+          ".sable/natives"
+          ".mixin.out"
+          "config/spark/tmp"
+          "usercache.json"
+          "world/session.lock"
+          "world/level[0-9]*.dat"
         ];
         timerConfig = {
           OnCalendar = "03:30";
